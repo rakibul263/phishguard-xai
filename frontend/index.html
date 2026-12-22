@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishGuard XAI — Explainable Phishing URL Detector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Refractive Atmospheric Backdrop -->
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
+  <!-- Print-only Header -->
+  <div id="print-header" class="hidden px-6 pt-4 pb-3 border-b border-slate-300 mb-4 app-layer">
+    <div class="text-base font-semibold text-slate-900">PhishGuard XAI — Phishing URL Inspection Summary</div>
+    <div id="print-timestamp" class="text-xs text-slate-600 mt-1"></div>
+  </div>
+
+  <!-- Floating Liquid Glass Header -->
+  <header class="top-header no-print app-layer">
+    <div class="header-capsule">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <span class="brand-mark">
+          <i data-lucide="shield-check" class="w-4 h-4" style="color: var(--text-primary);"></i>
+        </span>
+        <span class="text-[15px] font-semibold tracking-tight">PhishGuard XAI</span>
+      </div>
+
+      <nav class="nav-pill-group" aria-label="Primary navigation">
+        <button type="button" class="nav-pill active" data-tab="scanner">URL Scanner</button>
+        <button type="button" class="nav-pill" data-tab="thesis">Thesis Analytics</button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="theme-toggle-btn" class="icon-btn" title="Toggle light or dark glass theme" aria-label="Toggle light or dark glass theme">
+          <i data-lucide="sun" class="w-4 h-4" id="theme-icon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Centered Executive Container (max-width: 1120px) -->
+  <main class="flex-1 max-w-[1120px] w-full mx-auto px-6 py-9 space-y-7 app-layer">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: LIVE URL SCANNER (Clean 5-Layer Liquid Glass Hierarchy)      -->
+    <!-- =================================================================== -->
+    <section id="tab-scanner" class="space-y-6">
+
+      <!-- LAYER 1: Calm Liquid Glass Hero Input -->
+      <div class="space-y-4 no-print">
+        <div class="text-center max-w-2xl mx-auto space-y-2 pt-2">
+          <h1 class="text-3xl sm:text-[34px] font-semibold tracking-tight leading-tight">
+            Explainable Phishing URL Analysis
+          </h1>
+          <p class="text-sm" style="color: var(--text-secondary);">
+            Evaluate any website across three independent phishing models with Consensus-Aware Fusion and real-time TreeSHAP attribution.
+          </p>
+        </div>
+
+        <form id="scan-form" class="max-w-3xl mx-auto space-y-3 pt-1">
+          <div class="search-capsule">
+            <i data-lucide="search" class="w-4 h-4 shrink-0" style="color: var(--text-muted);"></i>
+            <input
+              id="url-input"
+              type="text"
+              class="search-input"
+              placeholder="Paste any website URL to inspect, e.g. https://example.com"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+            <button id="scan-btn" type="submit" class="btn-primary">
+              <span id="scan-btn-text">Scan URL</span>
+            </button>
+          </div>
+
+          <!-- Clean Right-Aligned Scan Options Popover (No Demo Pills Clutter) -->
+          <div class="flex items-center justify-end">
+            <div class="relative">
+              <button type="button" id="options-toggle-btn" class="btn-glass" aria-expanded="false" aria-haspopup="true">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                <span>Scan Options</span>
+              </button>
+
+              <div id="options-popover" class="popover-panel hidden space-y-4">
+                <div class="space-y-1.5">
+                  <label for="fusion-mode" class="block text-xs font-medium" style="color: var(--text-secondary);">
+                    Fusion Strategy
+                  </label>
+                  <select id="fusion-mode" class="select-control">
+                    <option value="consensus" selected>Consensus-Aware Fusion (Default)</option>
+                    <option value="weighted">Accuracy-Weighted Soft-Voting</option>
+                    <option value="average">Equal-Weight Average</option>
+                  </select>
+                </div>
+
+                <div class="pt-3 hairline-t flex items-center justify-between gap-3">
+                  <div class="space-y-0.5">
+                    <div class="text-xs font-medium">Live DNS &amp; HTML Check</div>
+                    <div class="text-[11px]" style="color: var(--text-muted);">3s timeout · Neutral fallback</div>
+                  </div>
+                  <label class="cursor-pointer flex items-center">
+                    <input id="live-fetch-checkbox" type="checkbox" class="sr-only" checked />
+                    <span id="live-fetch-switch" class="switch-track" data-checked="true" role="switch" aria-checked="true" tabindex="0">
+                      <span class="switch-thumb"></span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div id="scan-error" class="hidden max-w-3xl mx-auto px-4 py-3 rounded-2xl text-sm" style="background-color: var(--phish-bg); border: 1px solid var(--phish-border); color: var(--phish);"></div>
+      </div>
+
+      <!-- Calm Empty Glass Stage -->
+      <div id="scanner-empty" class="glass-card p-12 text-center space-y-2 max-w-3xl mx-auto">
+        <p class="text-sm font-medium">Ready to inspect a URL</p>
+        <p class="text-xs" style="color: var(--text-muted);">
+          Analyzes 89 lexical, certificate, and structural features across Mendeley Lexical, UCI Hybrid, and PhiUSIIL URL-Only.
+        </p>
+      </div>
+
+      <!-- Scan Output Stack -->
+      <div id="scanner-results" class="hidden space-y-6">
+
+        <!-- LAYER 2: Primary Verdict Liquid Glass Card -->
+        <div class="glass-card p-7 sm:p-8 space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <div class="md:col-span-8 space-y-3 min-w-0">
+              <div class="flex items-center gap-2.5">
+                <span id="verdict-pill" class="status-pill status-safe">SAFE</span>
+              </div>
+              <h2 id="verdict-title" class="text-2xl sm:text-[26px] font-semibold tracking-tight">Legitimate Website</h2>
+              <p id="verdict-summary" class="text-sm leading-relaxed" style="color: var(--text-secondary);"></p>
+              <div id="verdict-url" class="glass-inset text-xs font-mono-num break-all px-3.5 py-2.5" style="color: var(--text-secondary);"></div>
+            </div>
+
+            <!-- Minimalist Semicircular Risk Gauge -->
+            <div class="md:col-span-4 flex flex-col items-center justify-center">
+              <div class="relative w-48 h-26 flex items-end justify-center">
+                <svg viewBox="0 0 180 100" class="w-full h-full overflow-visible">
+                  <path
+                    d="M 16 90 A 74 74 0 0 1 164 90"
+                    fill="none"
+                    stroke="var(--track-bg)"
+                    stroke-width="11"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    id="verdict-gauge-arc"
+                    class="gauge-arc"
+                    d="M 16 90 A 74 74 0 0 1 164 90"
+                    fill="none"
+                    stroke="#10B981"
+                    stroke-width="11"
+                    stroke-linecap="round"
+                    stroke-dasharray="232.48"
+                    stroke-dashoffset="232.48"
+                  />
+                </svg>
+                <div class="absolute bottom-0 text-center">
+                  <div id="verdict-score" class="text-[30px] leading-none font-semibold font-mono-num">0.0%</div>
+                </div>
+              </div>
+              <div id="verdict-consensus" class="mt-2.5 text-xs font-medium" style="color: var(--text-secondary);">
+                3/3 Models Safe
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Single Calm Glass Info Banner (Only on Strong Disagreement) -->
+          <div id="disagreement-banner" class="hidden px-4 py-3 rounded-2xl text-xs leading-relaxed flex items-start gap-2.5" style="background: var(--info-bg); border: 1px solid var(--info-border); color: var(--text-secondary);">
+            <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <div>
+              <span id="disagreement-title" class="font-medium" style="color: var(--text-primary);"></span>
+              <span> — </span>
+              <span id="disagreement-message"></span>
+            </div>
+          </div>
+
+          <!-- Muted Bottom Divider Strip -->
+          <div class="pt-4 hairline-t flex flex-wrap items-center justify-between gap-3">
+            <div id="verdict-meta-strip" class="text-xs font-mono-num" style="color: var(--text-muted);">
+              Fusion: Consensus-Aware · Scan Time: 0 ms
+            </div>
+            <div class="flex items-center gap-2 no-print">
+              <button type="button" id="export-json-btn" class="btn-glass">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Export JSON</span>
+              </button>
+              <button type="button" id="export-pdf-btn" class="btn-glass">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span>Print Report</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAYER 3: Ultra-Clean 3-Model Glass Breakdown Strip -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="model-cards-grid"></div>
+
+        <!-- LAYER 4: Explainability Glass Panel (SHAP Insights) -->
+        <div class="glass-card p-7 sm:p-8 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-0.5">
+              <h3 class="text-base font-semibold tracking-tight">Explainability Insights</h3>
+              <p class="text-xs" style="color: var(--text-secondary);">
+                Top 6 TreeSHAP drivers showing why this model reached its decision.
+              </p>
+            </div>
+
+            <div class="segmented-group" id="shap-model-tabs" role="tablist">
+              <button type="button" class="segmented-tab active" data-shap-model="phiusiil">PhiUSIIL URL-Only</button>
+              <button type="button" class="segmented-tab" data-shap-model="uci">UCI Hybrid</button>
+              <button type="button" class="segmented-tab" data-shap-model="mendeley">Mendeley Lexical</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <!-- Left (55%): Diverging Bar Chart -->
+            <div class="lg:col-span-7 space-y-3">
+              <div class="flex items-center justify-between text-xs" style="color: var(--text-muted);">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full" style="background-color: var(--safe);"></span>
+                  Pulls toward Legitimate
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full" style="background-color: var(--phish);"></span>
+                  Pushes toward Phishing
+                </span>
+              </div>
+              <div class="relative h-[270px] w-full">
+                <canvas id="shap-chart"></canvas>
+              </div>
+            </div>
+
+            <!-- Right (45%): Key Decision Factors -->
+            <div class="lg:col-span-5 space-y-3">
+              <h4 class="text-xs font-medium" style="color: var(--text-muted);">Key Decision Factors</h4>
+              <ul id="shap-reasons-list" class="space-y-3 list-none p-0 m-0"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAYER 5: Collapsible Technical Glass Drawer (Closed by Default) -->
+        <div class="glass-card overflow-hidden no-print">
+          <button
+            type="button"
+            id="drawer-toggle-btn"
+            class="w-full px-7 py-4 flex items-center justify-between text-left bg-transparent border-0 cursor-pointer"
+            style="color: var(--text-secondary);"
+            aria-expanded="false"
+          >
+            <span class="text-xs font-medium">Inspect Extracted Features &amp; Raw Telemetry (89 Features)</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="drawer-chevron"></i>
+          </button>
+
+          <div id="technical-drawer" class="hidden px-7 pb-7 pt-4 hairline-t space-y-4">
+            <div id="telemetry-strip" class="glass-inset text-xs font-mono-num px-4 py-2.5" style="color: var(--text-secondary);"></div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="segmented-group" id="drawer-model-tabs">
+                <button type="button" class="segmented-tab active" data-drawer-model="phiusiil">PhiUSIIL (18)</button>
+                <button type="button" class="segmented-tab" data-drawer-model="uci">UCI Hybrid (30)</button>
+                <button type="button" class="segmented-tab" data-drawer-model="mendeley">Mendeley (41)</button>
+              </div>
+              <input
+                id="features-search"
+                type="text"
+                placeholder="Filter feature name"
+                class="select-control sm:w-56"
+              />
+            </div>
+
+            <div class="glass-inset overflow-x-auto max-h-80 overflow-y-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Human Label</th>
+                    <th>Model Column</th>
+                    <th class="text-right">Value</th>
+                  </tr>
+                </thead>
+                <tbody id="features-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: THESIS ANALYTICS & LEAKAGE AUDIT                             -->
+    <!-- =================================================================== -->
+    <section id="tab-thesis" class="hidden space-y-6">
+      <div class="space-y-1">
+        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Thesis Research &amp; Leakage Audit</h1>
+        <p class="text-sm" style="color: var(--text-secondary);">
+          Verified multi-dataset benchmarks across 370,614 unique URLs, PhiUSIIL leakage ablation, and SHAP vs. LIME findings.
+        </p>
+      </div>
+
+      <!-- 3 Dataset Summary Glass Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="thesis-dataset-cards"></div>
+
+      <!-- Comparative Accuracy + Leakage Audit -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 glass-card p-6 sm:p-7 space-y-4">
+          <div>
+            <h2 class="text-base font-semibold">Best Model Performance by Dataset</h2>
+            <p class="text-xs mt-0.5" style="color: var(--text-secondary);">Stratified 80:20 holdout accuracy and F1-score.</p>
+          </div>
+          <div class="relative h-[250px]">
+            <canvas id="thesis-accuracy-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 glass-card p-6 sm:p-7 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold">PhiUSIIL Data Leakage Audit</h2>
+              <p class="text-xs mt-0.5" style="color: var(--text-secondary);">Prevalence of <code class="font-mono-num">URLSimilarityIndex == 100</code> by class.</p>
+            </div>
+            <span class="status-pill status-phish">Target Leakage</span>
+          </div>
+          <div id="leakage-panel" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- Ablation Study -->
+      <div class="glass-card p-6 sm:p-7 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold">PhiUSIIL Ablation Study (Scenario A → B → C)</h2>
+            <p class="text-xs mt-0.5" style="color: var(--text-secondary);">Progressive removal of target leakage and crawl-dependent HTML features.</p>
+          </div>
+          <span class="text-xs font-mono-num" style="color: var(--text-secondary);">Scenario C 5-Fold CV F1: 99.60 ± 0.03%</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5 relative h-[220px]">
+            <canvas id="thesis-ablation-chart"></canvas>
+          </div>
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3.5" id="ablation-cards-grid"></div>
+        </div>
+      </div>
+
+      <!-- Holdout Confusion Matrices -->
+      <div class="glass-card p-6 sm:p-7 space-y-4">
+        <div>
+          <h2 class="text-base font-semibold">Holdout Confusion Matrices</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-secondary);">Verified test counts for best-performing estimators (0 = Legitimate, 1 = Phishing).</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="confusion-matrices-grid"></div>
+      </div>
+
+      <!-- SHAP vs LIME Key Insight Glass Card -->
+      <div class="glass-card p-6 sm:p-7 space-y-4" id="xai-insight-card"></div>
+    </section>
+
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
