@@ -209,15 +209,19 @@ body {
   border-top: 1px solid var(--hairline);
 }
 
-/* Floating Liquid Glass Header (68px) */
+/* Floating Liquid Glass Header (Fixed at Top) */
 .top-header {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 30;
-  padding: 14px 24px 0 24px;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  padding: 12px 24px 8px 24px;
+  pointer-events: none;
 }
 
 .header-capsule {
+  pointer-events: auto;
   max-width: 1120px;
   height: 58px;
   margin: 0 auto;
@@ -228,10 +232,23 @@ body {
   gap: 16px;
   border-radius: 999px;
   background: var(--glass-bg-strong);
-  backdrop-filter: blur(30px) saturate(190%);
-  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(32px) saturate(195%);
+  -webkit-backdrop-filter: blur(32px) saturate(195%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-sm);
+}
+
+/* Main content offset for fixed top header */
+.main-shell {
+  padding-top: 94px;
+}
+
+/* Sticky URL Link Input Bar (pinned cleanly right under fixed navbar) */
+.sticky-search-dock {
+  position: sticky;
+  top: 82px;
+  z-index: 35;
+  padding: 6px 0 10px 0;
 }
 
 .brand-mark {
@@ -414,7 +431,7 @@ body {
   -webkit-backdrop-filter: blur(32px) saturate(190%);
   border: 1px solid var(--glass-border-hover);
   box-shadow: var(--glass-shadow);
-  z-index: 40;
+  z-index: 60;
 }
 
 .select-control {

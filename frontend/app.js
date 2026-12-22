@@ -4,7 +4,7 @@
   "use strict";
 
   const STATE = {
-    theme: "dark",
+    theme: "light",
     activeTab: "scanner",
     lastScan: null,
     selectedShapModel: "phiusiil",
@@ -62,10 +62,10 @@
   // Theme Toggle (Dark / Light Liquid Glass)
   // -------------------------------------------------------------------------
   function applyTheme(theme) {
-    STATE.theme = theme === "light" ? "light" : "dark";
+    STATE.theme = theme === "dark" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", STATE.theme);
     try {
-      localStorage.setItem("phishguard_theme", STATE.theme);
+      localStorage.setItem("phishguard_theme_v2", STATE.theme);
     } catch {}
     const icon = $("theme-icon");
     if (icon) {
@@ -674,9 +674,9 @@
   // Init
   // -------------------------------------------------------------------------
   function init() {
-    let savedTheme = "dark";
+    let savedTheme = "light";
     try {
-      savedTheme = localStorage.getItem("phishguard_theme") || "dark";
+      savedTheme = localStorage.getItem("phishguard_theme_v2") || "light";
     } catch {}
     applyTheme(savedTheme);
     lucide.createIcons();

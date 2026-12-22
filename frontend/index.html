@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -44,32 +44,33 @@
 
       <div class="flex items-center gap-2 shrink-0">
         <button type="button" id="theme-toggle-btn" class="icon-btn" title="Toggle light or dark glass theme" aria-label="Toggle light or dark glass theme">
-          <i data-lucide="sun" class="w-4 h-4" id="theme-icon"></i>
+          <i data-lucide="moon" class="w-4 h-4" id="theme-icon"></i>
         </button>
       </div>
     </div>
   </header>
 
   <!-- Centered Executive Container (max-width: 1120px) -->
-  <main class="flex-1 max-w-[1120px] w-full mx-auto px-6 py-9 space-y-7 app-layer">
+  <main class="main-shell flex-1 max-w-[1120px] w-full mx-auto px-6 pb-10 space-y-7 app-layer">
 
     <!-- =================================================================== -->
     <!-- TAB 1: LIVE URL SCANNER (Clean 5-Layer Liquid Glass Hierarchy)      -->
     <!-- =================================================================== -->
     <section id="tab-scanner" class="space-y-6">
 
-      <!-- LAYER 1: Calm Liquid Glass Hero Input -->
-      <div class="space-y-4 no-print">
-        <div class="text-center max-w-2xl mx-auto space-y-2 pt-2">
-          <h1 class="text-3xl sm:text-[34px] font-semibold tracking-tight leading-tight">
-            Explainable Phishing URL Analysis
-          </h1>
-          <p class="text-sm" style="color: var(--text-secondary);">
-            Evaluate any website across three independent phishing models with Consensus-Aware Fusion and real-time TreeSHAP attribution.
-          </p>
-        </div>
+      <!-- Hero Title -->
+      <div class="text-center max-w-2xl mx-auto space-y-2 pt-1 no-print">
+        <h1 class="text-3xl sm:text-[34px] font-semibold tracking-tight leading-tight">
+          Explainable Phishing URL Analysis
+        </h1>
+        <p class="text-sm" style="color: var(--text-secondary);">
+          Evaluate any website across three independent phishing models with Consensus-Aware Fusion and real-time TreeSHAP attribution.
+        </p>
+      </div>
 
-        <form id="scan-form" class="max-w-3xl mx-auto space-y-3 pt-1">
+      <!-- LAYER 1: Sticky Fixed Liquid Glass Link Input Bar -->
+      <div class="sticky-search-dock no-print">
+        <form id="scan-form" class="max-w-3xl mx-auto space-y-2.5">
           <div class="search-capsule">
             <i data-lucide="search" class="w-4 h-4 shrink-0" style="color: var(--text-muted);"></i>
             <input
@@ -86,7 +87,7 @@
             </button>
           </div>
 
-          <!-- Clean Right-Aligned Scan Options Popover (No Demo Pills Clutter) -->
+          <!-- Clean Right-Aligned Scan Options Popover -->
           <div class="flex items-center justify-end">
             <div class="relative">
               <button type="button" id="options-toggle-btn" class="btn-glass" aria-expanded="false" aria-haspopup="true">
@@ -123,7 +124,7 @@
           </div>
         </form>
 
-        <div id="scan-error" class="hidden max-w-3xl mx-auto px-4 py-3 rounded-2xl text-sm" style="background-color: var(--phish-bg); border: 1px solid var(--phish-border); color: var(--phish);"></div>
+        <div id="scan-error" class="hidden max-w-3xl mx-auto mt-3 px-4 py-3 rounded-2xl text-sm" style="background-color: var(--phish-bg); border: 1px solid var(--phish-border); color: var(--phish);"></div>
       </div>
 
       <!-- Calm Empty Glass Stage -->
