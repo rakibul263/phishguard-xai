@@ -1,5 +1,5 @@
 """
-Hugging Face Spaces (Free Gradio SDK) entrypoint for PhishGuard XAI.
+Hugging Face Spaces (Free Gradio + ZeroGPU SDK) entrypoint for PhishGuard XAI.
 
 Serves the full Liquid Glass web interface + FastAPI REST API at root (`/`)
 and mounts a companion Gradio interface at `/gradio` on port 7860.
@@ -11,12 +11,23 @@ import os
 import uvicorn
 import gradio as gr
 
+try:
+    import spaces
+except ImportError:
+    class _FallbackSpaces:
+        @staticmethod
+        def GPU(fn=None, **_kwargs):
+            return fn if fn is not None else (lambda f: f)
+
+    spaces = _FallbackSpaces()
+
 from backend.main import app as fastapi_app, engine
 from backend.feature_extractors import normalize_url
 
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
 
 
+@spaces.GPU
 def _gradio_quick_scan(url: str, fusion_mode: str, live_fetch: bool) -> str:
     """Companion Gradio inspection endpoint available at /gradio."""
     if not engine.loaded:
@@ -62,7 +73,5 @@ with gr.Blocks(title="PhishGuard XAI — Companion API") as gradio_demo:
 app = gr.mount_gradio_app(fastapi_app, gradio_demo, path="/gradio")
 
 if __name__ == "__main__":
-    # Hugging Face Gradio Spaces expects the app on 7860 (GRADIO_SERVER_PORT);
-    # do NOT read generic PORT because HF's internal proxy may reserve 7861.
     port = int(os.environ.get("GRADIO_SERVER_PORT", "7860"))
     uvicorn.run(app, host="0.0.0.0", port=port)
