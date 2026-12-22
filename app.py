@@ -62,5 +62,7 @@ with gr.Blocks(title="PhishGuard XAI — Companion API") as gradio_demo:
 app = gr.mount_gradio_app(fastapi_app, gradio_demo, path="/gradio")
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", "7860"))
+    # Hugging Face Gradio Spaces expects the app on 7860 (GRADIO_SERVER_PORT);
+    # do NOT read generic PORT because HF's internal proxy may reserve 7861.
+    port = int(os.environ.get("GRADIO_SERVER_PORT", "7860"))
     uvicorn.run(app, host="0.0.0.0", port=port)
