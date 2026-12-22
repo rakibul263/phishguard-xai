@@ -736,6 +736,12 @@ select:focus-visible {
   .no-print {
     display: none !important;
   }
+  .main-shell {
+    padding-top: 0 !important;
+  }
+  .sticky-search-dock {
+    position: static !important;
+  }
   .glass-card,
   .glass-inset,
   .model-card {

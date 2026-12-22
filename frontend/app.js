@@ -413,21 +413,240 @@
       .join("");
   }
 
-  function exportJson() {
-    if (!STATE.lastScan) return;
-    const blob = new Blob([JSON.stringify(STATE.lastScan, null, 2)], { type: "application/json" });
+  function safeFilenameHost(rawUrl) {
+    try {
+      return new URL(rawUrl).hostname.replace(/[^a-zA-Z0-9.-]/g, "_");
+    } catch {
+      return "url";
+    }
+  }
+
+  function triggerBlobDownload(blob, filename) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `phishguard_report_${Date.now()}.json`;
+    a.download = filename;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => {
+      a.remove();
+      URL.revokeObjectURL(url);
+    }, 5000);
+  }
+
+  function exportJson() {
+    if (!STATE.lastScan) return;
+    const host = safeFilenameHost(STATE.lastScan.url);
+    const filename = `phishguard_${host}_${Date.now()}.json`;
+    const blob = new Blob([JSON.stringify(STATE.lastScan, null, 2)], {
+      type: "application/json;charset=utf-8",
+    });
+    triggerBlobDownload(blob, filename);
+
+    const btn = $("export-json-btn");
+    if (btn) {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Exported</span>';
+      lucide.createIcons();
+      setTimeout(() => {
+        btn.innerHTML = orig;
+        lucide.createIcons();
+      }, 1800);
+    }
+  }
+
+  function buildPrintableReportHtml(data) {
+    const probPct = fmtPct(data.fused_probability);
+    const badgeColor = riskColor(data.fused_probability);
+    const activeKey = STATE.selectedShapModel || "phiusiil";
+    const activeModel = data.models[activeKey];
+    const chartImg = STATE.charts.shap ? STATE.charts.shap.toBase64Image() : "";
+    const diag = data.live_diagnostics || {};
+
+    const modelRows = ["mendeley", "uci", "phiusiil"]
+      .map((key) => {
+        const m = data.models[key];
+        const wPct = ((data.fusion_weights[key] || 0) * 100).toFixed(1);
+        const col = m.is_phishing ? "#E11D48" : "#059669";
+        return `
+          <tr>
+            <td><strong>${esc(m.name)}</strong><div class="sub">${esc(m.algorithm)}</div></td>
+            <td><span class="pill" style="color:${col}; border-color:${col}44; background:${col}14;">${esc(m.prediction)}</span></td>
+            <td class="num" style="color:${col}; font-weight:600;">${fmtPct(m.phishing_probability)}</td>
+            <td class="num">${wPct}%</td>
+            <td class="num">${(m.test_accuracy * 100).toFixed(2)}%</td>
+            <td>${esc(m.short_subtitle)}</td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    const reasonsHtml = (activeModel.shap?.top_contributors || [])
+      .slice(0, 5)
+      .map((item) => {
+        const col = item.shap_value >= 0 ? "#E11D48" : "#059669";
+        const sign = item.shap_value >= 0 ? "+" : "";
+        return `
+          <li>
+            <span class="dot" style="background:${col};"></span>
+            <div>
+              <strong>${esc(item.display_name)}</strong>
+              <span class="mono" style="color:${col};">(${sign}${item.shap_value.toFixed(4)})</span> —
+              ${esc(item.explanation)}
+            </div>
+          </li>
+        `;
+      })
+      .join("");
+
+    const noteHtml = data.disagreement_note
+      ? `<div class="note"><strong>${esc(data.disagreement_note.title)}:</strong> ${esc(data.disagreement_note.message)}</div>`
+      : "";
+
+    const chartBlock = chartImg
+      ? `<div class="chart-box"><img src="${chartImg}" alt="SHAP Feature Attribution Chart" /></div>`
+      : "";
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PhishGuard XAI Report — ${esc(safeFilenameHost(data.url))}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; color: #0F172A; margin: 0; padding: 32px; background: #FFFFFF; line-height: 1.5; }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #E2E8F0; padding-bottom: 14px; margin-bottom: 22px; }
+    .header h1 { font-size: 20px; margin: 0; }
+    .meta { font-size: 12px; color: #64748B; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .verdict-card { border: 1px solid #CBD5E1; border-radius: 12px; padding: 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+    .verdict-score { text-align: right; min-width: 150px; }
+    .score-num { font-size: 32px; font-weight: 700; font-family: ui-monospace, monospace; }
+    .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid; }
+    .url-box { margin-top: 10px; padding: 8px 12px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; font-size: 12px; word-break: break-all; }
+    .note { margin-bottom: 20px; padding: 12px 14px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 12.5px; color: #334155; }
+    h2 { font-size: 14px; margin: 22px 0 10px 0; color: #1E293B; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 18px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid #E2E8F0; text-align: left; }
+    th { background: #F8FAFC; color: #475569; font-weight: 600; }
+    .num { text-align: right; font-family: ui-monospace, monospace; }
+    .sub { font-size: 11px; color: #64748B; }
+    .chart-box { border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px; margin-bottom: 14px; text-align: center; background: ${STATE.theme === "dark" ? "#0F172A" : "#FFFFFF"}; }
+    .chart-box img { max-width: 100%; height: auto; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; align-items: flex-start; gap: 10px; font-size: 12.5px; margin-bottom: 8px; color: #334155; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+    .footer { margin-top: 26px; padding-top: 12px; border-top: 1px solid #E2E8F0; font-size: 11px; color: #64748B; display: flex; justify-content: space-between; }
+    @media print { body { padding: 12px; } .chart-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>PhishGuard XAI — Phishing URL Inspection Report</h1>
+        <div class="meta">Multi-Dataset Explainable Phishing Website Detector</div>
+      </div>
+      <div class="meta mono">${esc(new Date().toLocaleString())}</div>
+    </div>
+
+    <div class="verdict-card">
+      <div style="flex:1; min-width:0;">
+        <span class="pill" style="color:${badgeColor}; border-color:${badgeColor}55; background:${badgeColor}15;">${esc(data.risk_level.toUpperCase())}</span>
+        <div style="font-size:18px; font-weight:600; margin-top:6px;">${esc(data.verdict)}</div>
+        <div style="font-size:13px; color:#475569; margin-top:4px;">${esc(data.verdict_summary || "")}</div>
+        <div class="url-box mono">${esc(data.url)}</div>
+      </div>
+      <div class="verdict-score">
+        <div class="score-num" style="color:${badgeColor};">${probPct}</div>
+        <div class="meta" style="margin-top:4px;">${esc(data.consensus_label)}</div>
+        <div class="meta mono" style="margin-top:2px;">Fusion: ${esc(data.fusion_mode)} · ${Math.round(data.latency_ms)} ms</div>
+      </div>
+    </div>
+
+    ${noteHtml}
+
+    <h2>3-Model Ensemble Breakdown</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Prediction</th>
+          <th class="num">Risk Score</th>
+          <th class="num">Weight</th>
+          <th class="num">Test Acc</th>
+          <th>Feature Scope</th>
+        </tr>
+      </thead>
+      <tbody>${modelRows}</tbody>
+    </table>
+
+    <h2>SHAP Explainability Insights (${esc(activeModel.name)})</h2>
+    ${chartBlock}
+    <ul>${reasonsHtml}</ul>
+
+    <div class="footer mono">
+      <span>DNS: ${diag.dns_resolved === null ? "Skipped" : diag.dns_resolved ? "Resolved" : "Failed"} · TLS: ${diag.ssl_verified ? "Verified" : "Unverified/Skipped"} · HTTP: ${diag.http_status ?? "—"}</span>
+      <span>Generated by PhishGuard XAI</span>
+    </div>
+  </div>
+</body>
+</html>`;
   }
 
   function printReport() {
     if (!STATE.lastScan) return;
-    $("print-timestamp").textContent = `Target: ${STATE.lastScan.url} · Generated: ${new Date().toLocaleString()}`;
-    window.print();
+    const reportHtml = buildPrintableReportHtml(STATE.lastScan);
+
+    // 1. Preferred: dedicated clean white-paper popup window (works even inside iframes)
+    const popup = window.open("", "_blank", "width=920,height=780");
+    if (popup) {
+      popup.document.open();
+      popup.document.write(reportHtml);
+      popup.document.close();
+      popup.focus();
+      setTimeout(() => {
+        try {
+          popup.print();
+        } catch {}
+      }, 350);
+      return;
+    }
+
+    // 2. Fallback if popup blocked: hidden print iframe
+    try {
+      const existing = document.getElementById("pg-print-frame");
+      if (existing) existing.remove();
+      const iframe = document.createElement("iframe");
+      iframe.id = "pg-print-frame";
+      iframe.style.position = "fixed";
+      iframe.style.right = "0";
+      iframe.style.bottom = "0";
+      iframe.style.width = "0";
+      iframe.style.height = "0";
+      iframe.style.border = "0";
+      document.body.appendChild(iframe);
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(reportHtml);
+      doc.close();
+      setTimeout(() => {
+        try {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        } catch {
+          // 3. Final fallback: download printable HTML report directly
+          const blob = new Blob([reportHtml], { type: "text/html;charset=utf-8" });
+          triggerBlobDownload(blob, `phishguard_report_${safeFilenameHost(STATE.lastScan.url)}.html`);
+        }
+      }, 350);
+    } catch {
+      const blob = new Blob([reportHtml], { type: "text/html;charset=utf-8" });
+      triggerBlobDownload(blob, `phishguard_report_${safeFilenameHost(STATE.lastScan.url)}.html`);
+    }
   }
 
   // -------------------------------------------------------------------------
