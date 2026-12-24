@@ -156,16 +156,29 @@ def _same_registrable_domain(host_a: str, host_b: str) -> bool:
     return host_a.lower() == host_b.lower()
 
 
+def _strip_root_trailing_slash(url: str) -> str:
+    """
+    Strip trailing slash(es) on root URLs (e.g., https://github.com/ -> https://github.com)
+    so browser-normalized homepage URLs match Mendeley & PhiUSIIL training distributions.
+    """
+    parsed = urlparse(url)
+    if parsed.path and parsed.path.strip("/") == "" and not parsed.query and not parsed.fragment:
+        return url.rstrip("/")
+    return url
+
+
 # ---------------------------------------------------------------------------
 # 1. Mendeley Extractor (41 Lexical URL Features)
 # ---------------------------------------------------------------------------
 
 def extract_mendeley_features(url: str) -> Dict[str, float]:
     """Extract the 41 lexical URL features expected by the Mendeley RandomForest model."""
+    url = _strip_root_trailing_slash(url)
     parsed = urlparse(url)
     domain = (parsed.hostname or "").lower()
     path = parsed.path or ""
 
+    # Mendeley (Tamal et al.): subdomains = all domain labels before the TLD (parts[:-1])
     domain_parts = [part for part in domain.split(".") if part]
     sub_parts = domain_parts[:-1] if len(domain_parts) > 1 else domain_parts
     sub_str = ".".join(sub_parts)
@@ -182,7 +195,7 @@ def extract_mendeley_features(url: str) -> Dict[str, float]:
     avg_sub_len = float(np.mean([len(p) for p in sub_parts])) if sub_parts else 0.0
     avg_sub_dots = float(sub_str.count(".")) / n_sub_parts if n_sub_parts else 0.0
     avg_sub_hyphens = float(sub_str.count("-")) / n_sub_parts if n_sub_parts else 0.0
-    path_segments = len([seg for seg in path.split("/") if seg])
+    path_depth = len([seg for seg in path.split("/") if seg])
 
     return {
         "url_length": float(len(url)),
@@ -219,8 +232,8 @@ def extract_mendeley_features(url: str) -> Dict[str, float]:
         "having_digits_in_subdomain": 1.0 if digits_sub > 0 else 0.0,
         "number_of_digits_in_subdomain": float(digits_sub),
         "having_repeated_digits_in_subdomain": float(_has_repeated_digits(sub_str)),
-        "having_path": 1.0 if path and path != "/" else 0.0,
-        "path_length": float(path_segments),
+        "having_path": float(int(path_depth > 0)),
+        "path_length": float(path_depth),
         "having_query": 1.0 if parsed.query else 0.0,
         "having_fragment": 1.0 if parsed.fragment else 0.0,
         "having_anchor": 1.0 if "#" in url else 0.0,
@@ -612,6 +625,7 @@ def extract_phiusiil_features(url: str) -> Dict[str, float]:
     Extract the exact 18 pure URL features directly from the raw URL string,
     matching the retrained PhiUSIIL URL-Only HGB model (zero training-serving skew).
     """
+    url = _strip_root_trailing_slash(url)
     parsed = urlparse(url)
     domain = (parsed.hostname or "").lower()
     ext = _TLD_EXTRACTOR(url)
