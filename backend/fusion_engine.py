@@ -70,25 +70,20 @@ def _build_disagreement_note(
         if outlier == "phiusiil":
             if has_deep_or_query:
                 msg = (
-                    "PhiUSIIL was predominantly trained on root/homepage legitimate URLs without "
-                    "deep paths or query strings; consensus from Mendeley & UCI Hybrid indicates "
-                    "this URL is safe."
+                    "One model (PhiUSIIL) mostly sees simple homepages, so it flagged this longer page link. The other two models confirm this link is safe."
                 )
                 msg_bn = (
-                    "PhiUSIIL মডেলটি মূলত হোমপেজ বা রুট URL-এর ওপর প্রশিক্ষিত; Mendeley ও UCI Hybrid "
-                    "উভয় মডেলের ঐকমত্য অনুযায়ী এই ডিপ URL-টি নিরাপদ।"
+                    "PhiUSIIL মডেলটি সাধারণত শুধু ছোট হোমপেজ লিংক দেখে অভ্যস্ত, তাই বড় লিংক দেখে সতর্কতা দিয়েছে। বাকি ২টি মডেল নিশ্চিত করেছে লিংকটি নিরাপদ।"
                 )
             else:
                 msg = (
-                    "PhiUSIIL was predominantly trained on 'www.' root/homepage legitimate URLs; "
-                    "consensus from Mendeley & UCI Hybrid indicates this URL is safe."
+                    "One model (PhiUSIIL) mostly expects 'www.' homepage links. The other two models agree this website is safe."
                 )
                 msg_bn = (
-                    "PhiUSIIL মডেলটি মূলত 'www.' যুক্ত হোমপেজ URL-এ প্রশিক্ষিত; Mendeley ও UCI Hybrid "
-                    "উভয় মডেলের ঐকমত্য অনুযায়ী এই URL-টি নিরাপদ।"
+                    "PhiUSIIL মডেলটি সাধারণত 'www.' যুক্ত হোমপেজ লিংকে বেশি অভ্যস্ত। তবে বাকি ২টি মডেল একমত যে সাইটটি নিরাপদ।"
                 )
-            title = "Consensus Resolution · Dataset Distribution Shift"
-            title_bn = "ঐকমত্য বিশ্লেষণ · ডেটাসেট ডিস্ট্রিবিউশন পার্থক্য"
+            title = "Why our AI still marks this Safe"
+            title_bn = "কেন এটি নিরাপদ ধরা হলো"
         elif outlier == "mendeley":
             title = "Consensus Resolution · Lexical Outlier"
             title_bn = "ঐকমত্য বিশ্লেষণ · লেক্সিক্যাল ব্যতিক্রম"
@@ -265,31 +260,31 @@ def fuse_predictions(
     if risk_level == "Safe":
         if disagreement_note:
             verdict_summary = (
-                "This URL appears legitimate based on multi-model consensus, despite an isolated single-model warning."
+                "This link looks safe overall. Two of our three AI models agree it is legitimate."
             )
             verdict_summary_bn = (
-                "একটি মডেলের বিচ্ছিন্ন সতর্কতা সত্ত্বেও সংখ্যাগরিষ্ঠ মডেলের ঐকমত্যে এই URL-টি নিরাপদ মনে হচ্ছে।"
+                "লিংকটি নিরাপদ বলে মনে হচ্ছে। আমাদের ৩টির মধ্যে ২টি AI মডেলই একে নিরাপদ বলেছে।"
             )
         else:
             verdict_summary = (
-                "No phishing indicators detected across lexical, structural, and encryption checks."
+                "This website looks safe. No phishing or scam signs were found."
             )
             verdict_summary_bn = (
-                "URL-এর গঠন, এনক্রিপশন ও নিরাপত্তা যাচাইয়ে কোনো ফিশিং লক্ষণ পাওয়া যায়নি।"
+                "এই ওয়েবসাইটটি নিরাপদ। এখানে কোনো ফিশিং বা প্রতারণার লক্ষণ পাওয়া যায়নি।"
             )
     elif risk_level == "Suspicious":
         verdict_summary = (
-            "Mixed risk signals detected across the ensemble; inspect the SHAP attribution panel before trusting this link."
+            "Be careful with this link. Our models found mixed warning signs — check the reasons below before entering any info."
         )
         verdict_summary_bn = (
-            "মডেলগুলোতে মিশ্র ঝুঁকির সংকেত পাওয়া গেছে; এই লিংকে তথ্য দেওয়ার আগে নিচের SHAP ব্যাখ্যা যাচাই করুন।"
+            "এই লিংকটি নিয়ে সতর্ক থাকুন। কিছু সন্দেহজনক লক্ষণ পাওয়া গেছে — পাসওয়ার্ড বা ব্যক্তিগত তথ্য দেওয়ার আগে নিচের কারণগুলো দেখুন।"
         )
     else:
         verdict_summary = (
-            "Strong phishing indicators detected across URL structure and security checks; avoid submitting credentials."
+            "Danger: Strong signs of a phishing scam were found. Do not enter passwords, OTPs, or card details here."
         )
         verdict_summary_bn = (
-            "URL-এর গঠন ও নিরাপত্তা যাচাইয়ে স্পষ্ট ফিশিং ঝুঁকি পাওয়া গেছে; এখানে পাসওয়ার্ড বা ব্যক্তিগত তথ্য দেবেন না।"
+            "সতর্কতা: এটি ফিশিং বা নকল সাইট হওয়ার ঝুঁকি খুব বেশি। এখানে কখনোই পাসওয়ার্ড, OTP বা কার্ডের তথ্য দেবেন না।"
         )
 
     return {

@@ -3,7 +3,7 @@
 const DEFAULT_SETTINGS = {
   apiBaseUrl: "http://127.0.0.1:8000",
   autoScanEnabled: true,
-  lang: "en",
+  lang: "bn",
 };
 
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
@@ -15,7 +15,7 @@ async function getSettings() {
   return {
     apiBaseUrl: (stored.apiBaseUrl || DEFAULT_SETTINGS.apiBaseUrl).replace(/\/+$/, ""),
     autoScanEnabled: stored.autoScanEnabled !== false,
-    lang: stored.lang === "bn" ? "bn" : "en",
+    lang: stored.lang === "en" ? "en" : "bn",
   };
 }
 

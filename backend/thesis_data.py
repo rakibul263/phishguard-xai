@@ -1,5 +1,5 @@
 """
-Verified thesis experimental benchmarks, exact confusion matrices,
+Verified project analysis benchmarks, exact confusion matrices,
 PhiUSIIL data leakage & ablation study, and SHAP vs. LIME findings.
 """
 
@@ -9,7 +9,7 @@ from typing import Any, Dict
 
 
 def get_thesis_metrics() -> Dict[str, Any]:
-    """Return exact verified thesis findings for the Research Dashboard."""
+    """Return exact verified project analysis benchmarks for the Dashboard."""
     return {
         "project_title": "Explainable Machine Learning for Phishing Website Detection",
         "label_convention": {"0": "Legitimate", "1": "Phishing"},
@@ -131,17 +131,19 @@ def get_thesis_metrics() -> Dict[str, Any]:
         "phiusiil_leakage_audit": {
             "headline": "Target Leakage Audit: URLSimilarityIndex == 100",
             "summary": (
-                "Baseline models on all 50 numerical PhiUSIIL features reached 100.00% test accuracy "
-                "(RF, HGB, DT). Auditing revealed that URLSimilarityIndex == 100 occurred in 134,850 "
-                "of 134,850 (100%) legitimate records versus only 786 phishing records (100,159 phishing "
-                "records scored < 100). We dropped 808 duplicates and 2 collinear features (> 0.95): "
-                "NoOfLettersInURL and URLTitleMatchScore."
+                "Initially, models trained on all 50 PhiUSIIL features hit 100.00% test accuracy "
+                "(RF, HGB, DT). Our audit found why: URLSimilarityIndex == 100 appeared in all "
+                "134,850 of 134,850 (100%) safe websites, but only 786 phishing sites (100,159 "
+                "phishing sites scored < 100). To fix this shortcut, we removed that leaked column, "
+                "808 duplicate rows, and 2 near-identical features (> 0.95): NoOfLettersInURL and "
+                "URLTitleMatchScore."
             ),
             "summary_bn": (
-                "PhiUSIIL-এর ৫০টি ফিচার নিয়ে বেসলাইন মডেল (RF, HGB, DT) ১০০.০০% অ্যাকুরেসি দেখালেও "
-                "অডিটে ধরা পড়ে যে URLSimilarityIndex == 100 শতভাগ নিরাপদ স্যাম্পলে (১,৩৪,৮৫০ / ১,৩৪,৮৫০) "
-                "বিদ্যমান, কিন্তু ফিশিং স্যাম্পলে মাত্র ৭৮৬টিতে (১,০০,১৫৯টিতে < 100)। তাই ৮০৮টি ডুপ্লিকেট "
-                "এবং ২টি কোলিনিয়ার ফিচার (> 0.95: NoOfLettersInURL, URLTitleMatchScore) বাদ দেওয়া হয়েছে।"
+                "শুরুতে PhiUSIIL-এর সব ৫০টি ফিচার দিয়ে মডেলগুলো ১০০.০০% অ্যাকুরেসি দেখিয়েছিল। "
+                "পরীক্ষা করে দেখা যায়, URLSimilarityIndex == 100 শতভাগ নিরাপদ সাইটে (১,৩৪,৮৫০ / ১,৩৪,৮৫০) "
+                "ছিল, কিন্তু ফিশিং সাইটে ছিল মাত্র ৭৮৬টিতে (১,০০,১৫৯টিতে < 100)। অর্থাৎ মডেলটি আসল প্যাটার্ন না "
+                "শিখে শর্টকাট ধরছিল। তাই লিকেজ ফিচারটি, ৮০৮টি ডুপ্লিকেট এবং ২টি অতিরিক্ত মিল থাকা ফিচার "
+                "(NoOfLettersInURL ও URLTitleMatchScore) বাদ দেওয়া হয়েছে।"
             ),
             "similarity_index_100": {
                 "legitimate_exact_100": 134_850,
@@ -163,12 +165,12 @@ def get_thesis_metrics() -> Dict[str, Any]:
                     "status": "Target Leakage",
                     "status_bn": "টার্গেট লিকেজ",
                     "description": (
-                        "Random Forest on all 50 raw features including URLSimilarityIndex. "
-                        "Artificially inflated by deterministic label leakage."
+                        "Random Forest using all 50 original columns including URLSimilarityIndex. "
+                        "Reaches 100% artificially because of the leaked shortcut."
                     ),
                     "description_bn": (
-                        "URLSimilarityIndex সহ ৫০টি ফিচারে Random Forest — ডেটা লিকেজের কারণে "
-                        "কৃত্রিমভাবে ১০০% অ্যাকুরেসি দেখায়।"
+                        "URLSimilarityIndex সহ সব ৫০টি ফিচার ব্যবহার করা হয়েছে — ডেটা লিকেজের কারণে "
+                        "এখানে কৃত্রিমভাবে ১০০% অ্যাকুরেসি দেখায়।"
                     ),
                 },
                 {
@@ -180,51 +182,51 @@ def get_thesis_metrics() -> Dict[str, Any]:
                     "cv_f1": "99.98 ± 0.01%",
                     "roc_auc": "99.9997%",
                     "status": "Crawl-Dependent",
-                    "status_bn": "ক্রল-নির্ভর",
+                    "status_bn": "সাইট লোড নির্ভর",
                     "description": (
-                        "Removes URLSimilarityIndex, duplicates, and collinearity while retaining "
-                        "HTML/DOM attributes unavailable for offline or bot-blocked URLs."
+                        "Removes the leaked column and duplicates, but still depends on live webpage "
+                        "HTML that fails on offline or blocked sites."
                     ),
                     "description_bn": (
-                        "লিকেজ, ডুপ্লিকেট ও কোলিনিয়ার ফিচার বাদ দেওয়া হয়েছে, তবে অফলাইন বা বট-ব্লকড "
-                        "সাইটে অনুপস্থিত HTML/DOM ফিচার থেকে যায়।"
+                        "লিকেজ ও ডুপ্লিকেট বাদ দেওয়া হয়েছে, কিন্তু এতে পেজের HTML লাগে — ফলে বন্ধ বা "
+                        "ব্লক করা সাইটে এটি কাজ করতে পারে না।"
                     ),
                 },
                 {
                     "scenario": "Scenario C",
                     "title": "Pure URL-Only (Deployed)",
-                    "title_bn": "বিশুদ্ধ URL-অনলি (ডিপ্লয়েড)",
+                    "title_bn": "শুধু লিংক-ভিত্তিক (ব্যবহৃত)",
                     "features_used": 18,
                     "test_accuracy": 99.66,
                     "cv_f1": "99.60 ± 0.03%",
                     "roc_auc": "99.88%",
-                    "status": "Production Valid",
-                    "status_bn": "প্রোডাকশন বৈধ",
+                    "status": "Production Ready",
+                    "status_bn": "লাইভ ব্যবহারের উপযোগী",
                     "description": (
-                        "Regularized HistGradientBoosting on 18 pure URL features (Train Acc 99.69%, "
-                        "Precision 99.91%, Recall 99.29%) with zero live crawl dependency."
+                        "Regularized HistGradientBoosting using only 18 pure link features (Precision "
+                        "99.91%, Recall 99.29%) — works instantly without opening the website."
                     ),
                     "description_bn": (
-                        "১৮টি বিশুদ্ধ URL ফিচারে Regularized HistGradientBoosting (প্রিসিশন ৯৯.৯১%, "
-                        "রিকল ৯৯.২৯%) — কোনো লাইভ ক্রলিং ছাড়াই রিয়েল-টাইম কাজ করে।"
+                        "শুধু ১৮টি লিংক ফিচার দিয়ে তৈরি মডেল (প্রিসিশন ৯৯.৯১%, রিকল ৯৯.২৯%) — "
+                        "ওয়েবসাইট না খুলেই মুহূর্তের মধ্যে ফলাফল দেয়।"
                     ),
                 },
             ],
         },
         "xai_comparison": {
-            "title": "SHAP vs. LIME Interpretability Finding",
-            "title_bn": "SHAP বনাম LIME ব্যাখ্যাযোগ্যতা বিশ্লেষণ",
+            "title": "Why We Chose TreeSHAP Over LIME",
+            "title_bn": "কেন LIME-এর বদলে TreeSHAP ব্যবহার করা হয়েছে?",
             "summary": (
-                "Default tabular LIME relies on quartile discretization (25th / 50th / 75th percentiles), "
-                "which collapses on skewed binary and threshold-driven cybersecurity features such as "
-                "IsHTTPS and URLSimilarityIndex. By contrast, TreeSHAP computes exact game-theoretic "
-                "attributions directly along internal tree split paths, producing faithful, consistent "
-                "explanations across all three datasets."
+                "Standard LIME splits numbers into broad quartiles (25%, 50%, 75%), which breaks down "
+                "on simple yes/no security checks like IsHTTPS or URLSimilarityIndex. TreeSHAP reads "
+                "the exact decision path inside our tree models, giving clear, trustworthy reasons for "
+                "every link across all three datasets."
             ),
             "summary_bn": (
-                "ডিফল্ট LIME কোয়ার্টাইল ডিসক্রিটাইজেশন (২৫%, ৫০%, ৭৫%) ব্যবহার করায় IsHTTPS ও "
-                "URLSimilarityIndex-এর মতো বাইনারি ও থ্রেশহোল্ড ফিচারের সঠিক প্রভাব ধরতে ব্যর্থ হয়। "
-                "বিপরীতে TreeSHAP সরাসরি ট্রি-স্প্লিট থেকে নিখুঁত গেম-থিওরিটিক ব্যাখ্যা প্রদান করে।"
+                "সাধারণ LIME ডেটাকে ২৫%, ৫০%, ৭৫% ভাগে ভাগ করে কাজ করে — ফলে HTTPS আছে কি নেই (IsHTTPS) "
+                "বা URLSimilarityIndex-এর মতো হ্যাঁ/না নিরাপত্তা সিগন্যাল ঠিকভাবে ধরতে পারে না। অন্যদিকে "
+                "TreeSHAP সরাসরি মডেলের ভেতরের সিদ্ধান্তের পথ বিশ্লেষণ করে প্রতিটি লিংকের জন্য নির্ভুল ও "
+                "সহজবোধ্য ব্যাখ্যা দেয়।"
             ),
             "top_indicators": {
                 "mendeley": [

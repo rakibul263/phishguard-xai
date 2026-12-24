@@ -273,10 +273,10 @@ FEATURE_LABELS_BN: Dict[str, str] = {
 def _human_readable_reasons(
     model_key: str, feature: str, value: float, shap_val: float
 ) -> Tuple[str, str]:
-    """Return concise, natural (English, Bengali) plain-language explanations."""
+    """Return clear, everyday, easy-to-read (English, Bengali) explanations."""
     pushes_phish = shap_val > 0
-    effect_en = "raised phishing risk" if pushes_phish else "supported legitimacy"
-    effect_bn = "ফিশিং ঝুঁকি বাড়িয়েছে" if pushes_phish else "ওয়েবসাইটটি নিরাপদ হওয়ার পক্ষে কাজ করেছে"
+    effect_en = "increases risk" if pushes_phish else "points to a safe site"
+    effect_bn = "ঝুঁকি বাড়িয়েছে" if pushes_phish else "নিরাপদ হওয়ার ইঙ্গিত দেয়"
     label_en = FEATURE_LABELS.get(feature, feature)
     label_bn = FEATURE_LABELS_BN.get(feature, label_en)
 
@@ -284,160 +284,160 @@ def _human_readable_reasons(
         if feature == "sslfinal_state":
             if value == 1:
                 return (
-                    f"Valid HTTPS/TLS trust (+1) strongly {effect_en}.",
-                    f"বিশ্বস্ত HTTPS/SSL নিরাপত্তা সার্টিফিকেট পাওয়া গেছে, যা {effect_bn}।",
+                    "Has a valid HTTPS security certificate, which strongly points to a safe site.",
+                    "বিশ্বস্ত HTTPS নিরাপত্তা সার্টিফিকেট আছে, যা সাইটটি নিরাপদ হওয়ার বড় প্রমাণ।",
                 )
             if value == 0:
                 return (
-                    f"Unverified HTTPS certificate state (0) {effect_en}.",
-                    f"HTTPS সার্টিফিকেট যাচাই করা যায়নি (নিরপেক্ষ অবস্থা), যা {effect_bn}।",
+                    f"HTTPS certificate could not be verified live, which {effect_en}.",
+                    f"HTTPS সার্টিফিকেট লাইভ যাচাই করা যায়নি, যা {effect_bn}।",
                 )
             return (
-                f"Unencrypted HTTP or invalid TLS (-1) {effect_en}.",
-                f"বিশ্বস্ত SSL নিরাপত্তা সার্টিফিকেট পাওয়া যায়নি, যা {effect_bn}।",
+                "No trusted SSL security certificate found — unencrypted links are risky.",
+                "বিশ্বস্ত নিরাপত্তা সার্টিফিকেট (SSL) পাওয়া যায়নি — এটি অনিরাপদ হতে পারে।",
             )
         if feature == "url_of_anchor":
             if value == -1:
                 return (
-                    f"Suspicious external/dead page anchors (-1) {effect_en}.",
-                    f"পেজের লিংকগুলো সন্দেহজনক বাইরের ঠিকানায় নির্দেশ করছে, যা {effect_bn}।",
+                    "Links inside this page point to suspicious external addresses.",
+                    "পেজের ভেতরের লিংকগুলো সন্দেহজনক বাইরের ওয়েবসাইটে নিয়ে যায়।",
                 )
             if value == 1:
                 return (
-                    f"Same-domain page anchors (+1) {effect_en}.",
-                    f"পেজের লিংকগুলো একই মূল ডোমেইনে নির্দেশ করছে, যা {effect_bn}।",
+                    "Page links stay safely within the same official website.",
+                    "পেজের লিংকগুলো নিরাপদভাবে একই মূল ওয়েবসাইটের ভেতরেই আছে।",
                 )
             return (
-                f"Anchor link telemetry defaulted to neutral (0), which {effect_en}.",
-                f"পেজের লিংক তথ্য নিরপেক্ষ (0) থাকায় তা {effect_bn}।",
+                f"Page links were not inspected live (neutral), which {effect_en}.",
+                f"পেজের লিংক লাইভ পড়া যায়নি (নিরপেক্ষ), যা {effect_bn}।",
             )
         if feature == "prefix_suffix":
             if value == -1:
                 return (
-                    f"Domain contains a prefix-suffix hyphen (-1), which {effect_en}.",
-                    f"ডোমেইন নামে হাইফেন (-) ব্যবহার করা হয়েছে (প্রায়ই নকল ব্র্যান্ডে দেখা যায়), যা {effect_bn}।",
+                    "The site name uses a hyphen (-), often used by scammers to fake real brands.",
+                    "ওয়েবসাইটের নামে হাইফেন (-) আছে — নকল সাইটগুলো প্রায়ই আসল ব্র্যান্ড নকল করতে এটি ব্যবহার করে।",
                 )
             return (
-                f"No deceptive hyphen in the domain (+1) {effect_en}.",
-                f"ডোমেইন নামে কোনো সন্দেহজনক হাইফেন নেই, যা {effect_bn}।",
+                "Clean site name with no suspicious hyphens (-).",
+                "ওয়েবসাইটের নামটি পরিষ্কার — কোনো সন্দেহজনক হাইফেন (-) নেই।",
             )
         if feature == "having_ip_address":
             if value == -1:
                 return (
-                    f"Hostname uses a raw IP address instead of a domain (-1), which {effect_en}.",
-                    f"ডোমেইন নামের বদলে সরাসরি IP ঠিকানা ব্যবহার করা হয়েছে, যা {effect_bn}।",
+                    "Uses a raw IP number instead of a real website name — a major scam sign.",
+                    "আসল ওয়েবসাইট নামের বদলে সরাসরি IP নম্বর ব্যবহার করা হয়েছে — এটি বড় বিপদের লক্ষণ।",
                 )
             return (
-                f"Standard domain name instead of raw IP (+1) {effect_en}.",
-                f"সরাসরি IP-এর বদলে সাধারণ ডোমেইন নাম ব্যবহার করা হয়েছে, যা {effect_bn}।",
+                "Uses a normal website name instead of a raw IP number.",
+                "সরাসরি IP নম্বরের বদলে স্বাভাবিক ওয়েবসাইট নাম ব্যবহার করা হয়েছে।",
             )
         if feature == "shortining_service":
             if value == -1:
                 return (
-                    f"Uses a URL shortening service (-1) hiding the destination, which {effect_en}.",
-                    f"আসল ঠিকানা লুকানোর জন্য URL শর্টনার সার্ভিস ব্যবহার করা হয়েছে, যা {effect_bn}।",
+                    "Uses a link shortener (like bit.ly) that hides where the link really goes.",
+                    "আসল ঠিকানা লুকাতে শর্টনার লিংক (যেমন bit.ly) ব্যবহার করা হয়েছে।",
                 )
             return (
-                f"Not using a URL shortener (+1) {effect_en}.",
-                f"কোনো URL শর্টনার ব্যবহার করা হয়নি, যা {effect_bn}।",
+                "Full direct link — does not hide behind a URL shortener.",
+                "সরাসরি মূল লিংক — কোনো শর্টনার দিয়ে ঠিকানা লুকানো হয়নি।",
             )
         if feature == "dnsrecord":
             if value == 1:
                 return (
-                    f"Live DNS record resolved cleanly (+1), which {effect_en}.",
-                    f"লাইভ DNS রেকর্ড সফলভাবে পাওয়া গেছে, যা {effect_bn}।",
+                    "Website domain is actively registered and found online.",
+                    "ওয়েবসাইটটির ডোমেইন অনলাইনে সক্রিয়ভাবে নিবন্ধিত আছে।",
                 )
             return (
-                f"DNS lookup failed or was skipped ({int(value)}), which {effect_en}.",
-                f"DNS রেকর্ড পাওয়া যায়নি বা যাচাই বন্ধ ছিল, যা {effect_bn}।",
+                f"Could not confirm an active DNS record, which {effect_en}.",
+                f"সাইটটির সক্রিয় DNS রেকর্ড নিশ্চিত করা যায়নি, যা {effect_bn}।",
             )
         if feature == "sfh":
             if value == -1:
                 return (
-                    f"Empty or suspicious form handler (-1) {effect_en}.",
-                    f"ওয়েবসাইটের ফর্ম সাবমিশন গন্তব্য সন্দেহজনক বা ফাঁকা, যা {effect_bn}।",
+                    "Login or input form sends data to a suspicious or blank target.",
+                    "এই পেজের ফর্ম সন্দেহজনক বা অজানা ঠিকানায় তথ্য পাঠায়।",
                 )
             if value == 1:
                 return (
-                    f"Form submits safely to same domain (+1), which {effect_en}.",
-                    f"ফর্ম ডেটা নিরাপদভাবে একই ডোমেইনে পাঠানো হয়, যা {effect_bn}।",
+                    "Forms on this page submit safely to the same website.",
+                    "পেজের ফর্ম নিরাপদভাবে একই ওয়েবসাইটে তথ্য পাঠায়।",
                 )
             return (
-                f"Form handler telemetry is neutral (0), which {effect_en}.",
-                f"ফর্ম নিরাপত্তা তথ্য নিরপেক্ষ (0) থাকায় তা {effect_bn}।",
+                f"Form check was skipped (neutral), which {effect_en}.",
+                f"ফর্ম যাচাই নিরপেক্ষ (0) রাখা হয়েছে, যা {effect_bn}।",
             )
         if feature == "redirect":
             if value >= 0.5:
                 return (
-                    f"Multiple HTTP redirects detected, which {effect_en}.",
-                    f"একাধিকবার অন্য ঠিকানায় রিডাইরেক্ট করা হয়েছে, যা {effect_bn}।",
+                    "Redirects visitors multiple times to different web addresses.",
+                    "লিংকটি একাধিকবার অন্য ওয়েবসাইটে ঘুরিয়ে নিয়ে যায়।",
                 )
             return (
-                f"Normal redirect count (0–1), which {effect_en}.",
-                f"স্বাভাবিক রিডাইরেক্ট আচরণ পাওয়া গেছে, যা {effect_bn}।",
+                "Opens normally without suspicious redirects.",
+                "কোনো সন্দেহজনক রিডাইরেক্ট ছাড়াই স্বাভাবিকভাবে খোলে।",
             )
         if value == 0 and feature in ("web_traffic", "page_rank", "google_index", "age_of_domain", "domain_registration_length"):
             return (
-                f"{label_en} defaulted to neutral (0), which {effect_en}.",
-                f"{label_bn} নিরপেক্ষ মান (0) হিসেবে ধরা হয়েছে, যা {effect_bn}।",
+                f"{label_en} was kept neutral (not needed for this check), which {effect_en}.",
+                f"{label_bn} নিরপেক্ষ ধরা হয়েছে, যা {effect_bn}।",
             )
-        state_en = {1: "safe (+1)", 0: "neutral (0)", -1: "risky (-1)"}.get(int(value), f"{value:g}")
-        state_bn = {1: "নিরাপদ (+1)", 0: "নিরপেক্ষ (0)", -1: "ঝুঁকিপূর্ণ (-1)"}.get(int(value), f"{value:g}")
+        state_en = {1: "safe", 0: "neutral", -1: "risky"}.get(int(value), f"{value:g}")
+        state_bn = {1: "নিরাপদ", 0: "নিরপেক্ষ", -1: "ঝুঁকিপূর্ণ"}.get(int(value), f"{value:g}")
         return (
-            f"{label_en} evaluated as {state_en}, which {effect_en}.",
-            f"{label_bn} এর মান {state_bn} পাওয়া গেছে, যা {effect_bn}।",
+            f"{label_en} checked as {state_en}, which {effect_en}.",
+            f"{label_bn} যাচাইয়ে {state_bn} এসেছে, যা {effect_bn}।",
         )
 
     if model_key == "phiusiil":
         if feature == "IsHTTPS":
             if value >= 0.5:
                 return (
-                    f"Active HTTPS encryption (1) {effect_en}.",
-                    f"এই ওয়েবসাইটে নিরাপদ HTTPS এনক্রিপশন চালু আছে, যা {effect_bn}।",
+                    "This site uses a secure HTTPS encrypted lock.",
+                    "এই সাইটে নিরাপদ HTTPS তালা (এনক্রিপশন) চালু আছে।",
                 )
             return (
-                f"Missing HTTPS encryption (0) strongly {effect_en}.",
-                f"এই ওয়েবসাইটে নিরাপদ HTTPS এনক্রিপশন নেই, যা তীব্রভাবে {effect_bn}।",
+                "This site has no HTTPS lock — your password or data would not be protected.",
+                "এই সাইটে নিরাপদ HTTPS তালা নেই — তথ্য চুরি হওয়ার ঝুঁকি অনেক বেশি।",
             )
         if feature == "URLLength":
             if pushes_phish and value >= 55:
                 return (
-                    f"URL is unusually long ({int(value)} chars), which {effect_en}.",
-                    f"URL-টি অস্বাভাবিকভাবে লম্বা ({int(value)} অক্ষর), যা {effect_bn}।",
+                    f"This link is unusually long ({int(value)} characters), common on fake sites.",
+                    f"লিংকটি অস্বাভাবিকভাবে লম্বা ({int(value)} অক্ষর) — নকল সাইটে এটি প্রায়ই দেখা যায়।",
                 )
             return (
-                f"Total URL length of {int(value)} characters {effect_en}.",
-                f"URL-এর মোট দৈর্ঘ্য {int(value)} অক্ষর, যা {effect_bn}।",
+                f"Link length ({int(value)} characters) {effect_en}.",
+                f"লিংকের দৈর্ঘ্য {int(value)} অক্ষর, যা {effect_bn}।",
             )
         if feature == "NoOfOtherSpecialCharsInURL":
             return (
-                f"URL has {int(value)} non-alphanumeric symbols, which {effect_en}.",
-                f"URL-এ {int(value)}টি অতিরিক্ত বিশেষ চিহ্ন রয়েছে, যা {effect_bn}।",
+                f"Contains {int(value)} special symbols in the link, which {effect_en}.",
+                f"লিংকে {int(value)}টি বিশেষ চিহ্ন আছে, যা {effect_bn}।",
             )
         if feature == "SpacialCharRatioInURL":
             return (
-                f"Special symbols represent {value * 100:.1f}% of the URL, which {effect_en}.",
-                f"URL-এর {value * 100:.1f}% অংশ বিশেষ চিহ্ন দিয়ে গঠিত, যা {effect_bn}।",
+                f"Special symbols make up {value * 100:.1f}% of the link, which {effect_en}.",
+                f"লিংকের {value * 100:.1f}% অংশই বিশেষ চিহ্ন, যা {effect_bn}।",
             )
         if feature == "LetterRatioInURL":
             return (
-                f"Alphabetic letters represent {value * 100:.1f}% of the URL, which {effect_en}.",
-                f"URL-এর {value * 100:.1f}% অংশ সাধারণ বর্ণ, যা {effect_bn}।",
+                f"Normal letters make up {value * 100:.1f}% of the link, which {effect_en}.",
+                f"লিংকের {value * 100:.1f}% অংশ স্বাভাবিক অক্ষর, যা {effect_bn}।",
             )
         if feature == "NoOfSubDomain":
             return (
-                f"Domain uses {int(value)} subdomain level(s), which {effect_en}.",
-                f"ডোমেইনে {int(value)}টি সাবডোমেইন স্তর রয়েছে, যা {effect_bn}।",
+                f"Uses {int(value)} subdomain part(s) before the main name, which {effect_en}.",
+                f"মূল নামের আগে {int(value)}টি সাবডোমেইন অংশ আছে, যা {effect_bn}।",
             )
         if feature in ("DomainLength", "TLDLength"):
             return (
-                f"{label_en} of {int(value)} characters {effect_en}.",
+                f"{label_en} is {int(value)} characters, which {effect_en}.",
                 f"{label_bn} {int(value)} অক্ষরের, যা {effect_bn}।",
             )
         if feature == "NoOfDegitsInURL":
             return (
-                f"URL contains {int(value)} numeric digit(s), which {effect_en}.",
-                f"URL-এ {int(value)}টি সংখ্যা রয়েছে, যা {effect_bn}।",
+                f"Link contains {int(value)} number(s), which {effect_en}.",
+                f"লিংকের ভেতর {int(value)}টি সংখ্যা আছে, যা {effect_bn}।",
             )
         return (
             f"{label_en} ({value:g}) {effect_en}.",
@@ -448,46 +448,46 @@ def _human_readable_reasons(
     if feature == "url_length":
         if pushes_phish and value >= 55:
             return (
-                f"URL is unusually long ({int(value)} chars), which {effect_en}.",
-                f"URL-টি অস্বাভাবিকভাবে লম্বা ({int(value)} অক্ষর), যা {effect_bn}।",
+                f"This link is unusually long ({int(value)} characters), common on phishing sites.",
+                f"লিংকটি অস্বাভাবিকভাবে লম্বা ({int(value)} অক্ষর) — ফিশিং লিংক সাধারণত এমন হয়।",
             )
         return (
-            f"Total URL length of {int(value)} characters {effect_en}.",
-            f"URL-এর মোট দৈর্ঘ্য {int(value)} অক্ষর, যা {effect_bn}।",
+            f"Link length ({int(value)} characters) {effect_en}.",
+            f"লিংকের দৈর্ঘ্য {int(value)} অক্ষর, যা {effect_bn}।",
         )
     if feature in ("entropy_of_url", "entropy_of_domain"):
-        tone_en = "elevated randomness" if value >= 4.1 else "structured/low randomness"
-        tone_bn = "অস্বাভাবিক এলোমেলো অক্ষর" if value >= 4.1 else "স্বাভাবিক ও গোছানো গঠন"
+        tone_en = "looks random/auto-generated" if value >= 4.1 else "looks clean and readable"
+        tone_bn = "অক্ষরগুলো এলোমেলো মনে হচ্ছে" if value >= 4.1 else "স্বাভাবিক ও সহজে পড়া যায়"
         return (
-            f"{label_en} is {value:.2f} bits ({tone_en}), which {effect_en}.",
-            f"{label_bn} হলো {value:.2f} বিট ({tone_bn}), যা {effect_bn}।",
+            f"{label_en} is {value:.2f} ({tone_en}), which {effect_en}.",
+            f"{label_bn} হলো {value:.2f} ({tone_bn}), যা {effect_bn}।",
         )
     if feature == "domain_length":
         return (
-            f"Domain name length of {int(value)} characters {effect_en}.",
-            f"ডোমেইন নামের দৈর্ঘ্য {int(value)} অক্ষর, যা {effect_bn}।",
+            f"Website name is {int(value)} characters long, which {effect_en}.",
+            f"ওয়েবসাইটের নামটি {int(value)} অক্ষরের, যা {effect_bn}।",
         )
     if feature == "average_subdomain_length":
         return (
-            f"Average host label length of {value:.1f} characters {effect_en}.",
-            f"সাবডোমেইনের গড় দৈর্ঘ্য {value:.1f} অক্ষর, যা {effect_bn}।",
+            f"Average subdomain part is {value:.1f} characters, which {effect_en}.",
+            f"সাবডোমেইন অংশের গড় দৈর্ঘ্য {value:.1f} অক্ষর, যা {effect_bn}।",
         )
     if feature == "path_length":
         return (
-            f"Path depth of {int(value)} segment(s) {effect_en}.",
-            f"URL পাথের গভীরতা {int(value)} স্তরের, যা {effect_bn}।",
+            f"Link goes {int(value)} folder level(s) deep, which {effect_en}.",
+            f"লিংকটি {int(value)} ধাপ ভেতরের পেজে গেছে, যা {effect_bn}।",
         )
     if feature in ("number_of_digits_in_url", "number_of_digits_in_domain"):
         return (
-            f"{label_en} is {int(value)}, which {effect_en}.",
-            f"{label_bn} হলো {int(value)}টি, যা {effect_bn}।",
+            f"Contains {int(value)} digit(s), which {effect_en}.",
+            f"মোট {int(value)}টি সংখ্যা পাওয়া গেছে, যা {effect_bn}।",
         )
     if feature.startswith("having_"):
-        state_en = "present" if value >= 0.5 else "absent"
-        state_bn = "উপস্থিত" if value >= 0.5 else "অনুপস্থিত"
+        state_en = "found" if value >= 0.5 else "not found"
+        state_bn = "পাওয়া গেছে" if value >= 0.5 else "নেই"
         return (
-            f"{label_en} is {state_en}, which {effect_en}.",
-            f"{label_bn} {state_bn} রয়েছে, যা {effect_bn}।",
+            f"{label_en}: {state_en}, which {effect_en}.",
+            f"{label_bn} {state_bn}, যা {effect_bn}।",
         )
     return (
         f"{label_en} ({value:g}) {effect_en}.",

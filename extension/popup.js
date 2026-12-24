@@ -32,7 +32,7 @@
     },
   };
 
-  let currentLang = "en";
+  let currentLang = "bn";
   let activeTab = null;
   let lastPayload = null;
 
@@ -176,10 +176,10 @@
     const stored = await chrome.storage.local.get({
       apiBaseUrl: "http://127.0.0.1:8000",
       autoScanEnabled: true,
-      lang: "en",
+      lang: "bn",
     });
 
-    currentLang = stored.lang === "bn" ? "bn" : "en";
+    currentLang = stored.lang === "en" ? "en" : "bn";
     $("autoscan-toggle").checked = stored.autoScanEnabled !== false;
     $("api-url-input").value = stored.apiBaseUrl || "http://127.0.0.1:8000";
     applyStaticCopy();

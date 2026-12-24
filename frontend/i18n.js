@@ -1,232 +1,234 @@
-/* PhishGuard XAI — Modular English / Bangla (EN / বাংলা) Dictionary */
+/* PhishGuard XAI — User-Friendly Bilingual Dictionary (Default: বাংলা | EN) */
 
 (() => {
   "use strict";
 
   const DICT = {
-    en: {
-      nav_scanner: "URL Scanner",
-      nav_thesis: "Thesis Analytics",
+    bn: {
+      nav_scanner: "লিংক চেক",
+      nav_analysis: "প্রজেক্ট বিশ্লেষণ",
 
-      hero_title: "Explainable Phishing URL Analysis",
+      hero_title: "যেকোনো লিংক, SMS বা QR নিরাপদ কি না যাচাই করুন",
       hero_sub:
-        "Evaluate any URL, SMS message, or QR code across three independent phishing models with Consensus-Aware Fusion and real-time TreeSHAP attribution.",
+        "৩টি স্মার্ট AI মডেল দিয়ে মুহূর্তেই জানুন ওয়েবসাইটটি আসল নাকি ফিশিং — সাথে সহজ ভাষায় কারণ দেখুন।",
 
-      mode_url: "URL Scan",
-      mode_sms: "SMS Scanner",
-      mode_qr: "QR Scanner",
+      mode_url: "লিংক চেক",
+      mode_sms: "SMS চেক",
+      mode_qr: "QR কোড",
 
-      url_placeholder: "Paste any website URL to inspect, e.g. https://example.com",
-      scan_btn: "Scan URL",
-      scanning_btn: "Scanning",
-      scan_options: "Scan Options",
-      fusion_strategy: "Fusion Strategy",
-      fusion_consensus: "Consensus-Aware Fusion (Default)",
-      fusion_weighted: "Accuracy-Weighted Soft-Voting",
-      fusion_average: "Equal-Weight Average",
-      live_dns_title: "Live DNS & HTML Check",
-      live_dns_sub: "3s timeout · Neutral fallback",
+      url_placeholder: "যেকোনো লিংক এখানে পেস্ট করুন (যেমন https://example.com)",
+      scan_btn: "যাচাই",
+      scanning_btn: "চেক হচ্ছে...",
+      scan_options: "সেটিংস",
+      fusion_strategy: "বিশ্লেষণ পদ্ধতি",
+      fusion_consensus: "স্মার্ট কনসেনসাস (সেরা)",
+      fusion_weighted: "অ্যাকুরেসি-ভিত্তিক গড়",
+      fusion_average: "সাধারণ সমান গড়",
+      live_dns_title: "লাইভ ওয়েবসাইট ও SSL চেক",
+      live_dns_sub: "৩ সেকেন্ডে আসল সাইট ও লক যাচাই",
 
-      empty_title: "Ready to inspect a link, SMS, or QR code",
+      empty_title: "যেকোনো লিংক, SMS বা QR যাচাই করতে প্রস্তুত",
       empty_sub:
-        "Analyzes 89 lexical, certificate, and structural features across Mendeley Lexical, UCI Hybrid, and PhiUSIIL URL-Only.",
+        "ওপরে লিংক পেস্ট করে যাচাই চাপুন — আমাদের ৩টি AI মডেল মিলে নিরাপদ ও ঝুঁকির কারণ সহজভাবে দেখাবে।",
 
       // SMS Scanner
       sms_placeholder:
-        "Paste any suspicious SMS or WhatsApp message here (e.g. bank alert, courier link, bKash/Nagad verification)...",
-      sms_sample_btn: "Sample Phishing SMS",
-      sms_scan_btn: "Scan SMS Links",
-      sms_scanning_btn: "Scanning SMS",
-      sms_summary_title: "SMS Link Inspection Summary",
-      sms_links_found: "links extracted",
-      sms_link_found_one: "link extracted",
-      sms_no_links: "No website links were detected in this message.",
-      sms_shortener_tag: "Shortener",
-      sms_click_hint: "Click any extracted link below to view its full 3-model verdict and SHAP explanation.",
+        "সন্দেহজনক যেকোনো SMS বা WhatsApp মেসেজ এখানে পেস্ট করুন (যেমন বিকাশ, নগদ, ব্যাংক বা পার্সেল মেসেজ)...",
+      sms_sample_btn: "নমুনা ফিশিং SMS দেখুন",
+      sms_scan_btn: "SMS লিংক চেক করুন",
+      sms_scanning_btn: "চেক হচ্ছে...",
+      sms_summary_title: "SMS-এ পাওয়া লিংকগুলোর ফলাফল",
+      sms_links_found: "টি লিংক পাওয়া গেছে",
+      sms_link_found_one: "টি লিংক পাওয়া গেছে",
+      sms_no_links: "এই মেসেজে কোনো ওয়েবসাইট লিংক পাওয়া যায়নি।",
+      sms_shortener_tag: "শর্ট লিংক",
+      sms_click_hint: "যেকোনো লিংকে ক্লিক করলে নিচে বিস্তারিত কারণ দেখতে পারবেন।",
       sms_sample_text:
-        "URGENT: Your bKash account has been temporarily restricted! Verify your KYC within 2 hours at bkash-verify-kyc.xyz/login?id=88412 or bit.ly/3x99Verify to avoid suspension. Support: https://www.bkash.com",
+        "জরুরি বার্তা: আপনার bKash অ্যাকাউন্ট বন্ধ হয়ে যাচ্ছে! ২ ঘণ্টার মধ্যে যাচাই করুন bkash-verify-kyc.xyz/login?id=88412 অথবা bit.ly/3x99Verify লিংকে। অফিসিয়াল ওয়েবসাইট: https://www.bkash.com",
 
       // QR Scanner
-      qr_upload_title: "Upload QR Code Image",
-      qr_upload_sub: "Drop a PNG/JPG QR screenshot or click to browse",
-      qr_camera_start: "Start Live Camera",
+      qr_upload_title: "QR কোডের ছবি দিন",
+      qr_upload_sub: "ফোন বা কম্পিউটার থেকে QR ছবি বাছাই করুন",
+      qr_camera_start: "ক্যামেরা চালু করুন",
+      qr_camera_stop: "ক্যামেরা বন্ধ করুন",
+      qr_camera_hint: "লিংক না খুলেই নিরাপদভাবে QR কোড স্ক্যান করতে ক্যামেরা ধরুন।",
+      qr_payload_label: "QR কোডের ভেতরের লেখা (স্বয়ংক্রিয়ভাবে খোলা হয়নি)",
+      qr_no_url_note: "এই QR কোডে কোনো ওয়েবসাইট লিংক নেই।",
+      qr_not_found: "ছবিটিতে কোনো QR কোড পাওয়া যায়নি। আরেকটু পরিষ্কার ছবি দিয়ে চেষ্টা করুন।",
+      qr_camera_denied: "ক্যামেরা চালু করা যায়নি — অনুগ্রহ করে ব্রাউজারে ক্যামেরা অনুমতি দিন।",
+
+      // Verdict & Cards
+      verdict_safe_pill: "নিরাপদ",
+      verdict_suspicious_pill: "সন্দেহজনক",
+      verdict_phish_pill: "বিপজ্জনক ফিশিং",
+      verdict_safe_title: "নিরাপদ ওয়েবসাইট",
+      verdict_suspicious_title: "সতর্ক থাকুন — সন্দেহজনক লিংক",
+      verdict_phish_title: "বিপজ্জনক ফিশিং সাইট",
+      pred_legit: "নিরাপদ",
+      pred_phish: "ফিশিং",
+      risk_band_legend: "০–৪৪% নিরাপদ · ৪৫–৬৯% সন্দেহজনক · ৭০–১০০% ফিশিং",
+
+      export_json: "JSON সেভ",
+      exported_json: "সেভ হয়েছে",
+      print_report: "রিপোর্ট প্রিন্ট",
+
+      // SHAP Panel
+      shap_title: "কেন এই ফলাফল এলো? (AI ব্যাখ্যা)",
+      shap_sub: "সহজ ভাষায় দেখুন কোন বিষয়গুলো ঝুঁকি বাড়িয়েছে বা নিরাপদ প্রমাণ করেছে।",
+      shap_pulls_legit: "নিরাপদ হওয়ার প্রমাণ",
+      shap_pushes_phish: "ঝুঁকি বাড়ানোর কারণ",
+      shap_key_factors: "মূল কারণগুলো (সহজ ভাষায়)",
+
+      // Technical Drawer
+      drawer_toggle: "বিস্তারিত টেকনিক্যাল তথ্য দেখুন (৮৯টি ফিচার)",
+      drawer_filter_ph: "ফিচারের নাম খুঁজুন...",
+      drawer_col_label: "ফিচারের নাম",
+      drawer_col_raw: "কোড কলাম",
+      drawer_col_val: "মান",
+
+      // Project Analysis Tab
+      analysis_title: "প্রজেক্ট বিশ্লেষণ ও ডেটা অডিট",
+      analysis_sub:
+        "৩,৭০,৬১৪টি ইউনিক ওয়েবসাইট ডেটা, ৩টি AI মডেলের ফলাফল, ডেটা লিকেজ সমাধান এবং ব্যাখ্যাযোগ্যতা বিশ্লেষণ।",
+      analysis_perf_title: "৩টি মডেলের তুলনামূলক পারফরম্যান্স",
+      analysis_perf_sub: "প্রতিটি ডেটাসেটে সেরা মডেলের টেস্ট অ্যাকুরেসি এবং F1 স্কোর।",
+      analysis_leak_title: "PhiUSIIL ডেটা লিকেজ অডিট",
+      analysis_leak_sub: "URLSimilarityIndex == 100 কীভাবে আসল বনাম ফিশিং ডেটায় ছিল।",
+      analysis_leak_pill: "ডেটা লিকেজ শনাক্ত",
+      analysis_ablation_title: "লিকেজ সমাধানের ধাপ (Scenario A → B → C)",
+      analysis_ablation_sub: "ভুয়া লিকেজ ও HTML ফিচার বাদ দিয়ে আসল রিয়েল-টাইম মডেল তৈরির ফলাফল।",
+      analysis_cm_title: "টেস্ট কনফিউশন ম্যাট্রিক্স",
+      analysis_cm_sub: "সঠিক ও ভুল শনাক্তকরণের আসল হিসাব (0 = নিরাপদ, 1 = ফিশিং)।",
+      analysis_acc_lbl: "অ্যাকুরেসি",
+      analysis_f1_lbl: "F1 স্কোর",
+      analysis_xai_pill: "TreeSHAP যাচাইকৃত",
+    },
+
+    en: {
+      nav_scanner: "Link Check",
+      nav_analysis: "Project Analysis",
+
+      hero_title: "Check if any Link, SMS, or QR is Safe",
+      hero_sub:
+        "Verify websites in seconds using 3 smart AI models with simple, plain-language reasons you can trust.",
+
+      mode_url: "Link",
+      mode_sms: "SMS Check",
+      mode_qr: "QR Code",
+
+      url_placeholder: "Paste any link to check (e.g. https://example.com)",
+      scan_btn: "Scan",
+      scanning_btn: "Checking...",
+      scan_options: "Options",
+      fusion_strategy: "Decision Mode",
+      fusion_consensus: "Smart Consensus (Recommended)",
+      fusion_weighted: "Accuracy-Weighted Average",
+      fusion_average: "Simple Equal Average",
+      live_dns_title: "Live Website & SSL Check",
+      live_dns_sub: "Checks real SSL lock & page (3s max)",
+
+      empty_title: "Ready to check any link, SMS, or QR code",
+      empty_sub:
+        "Paste a link above and tap Scan — our 3 AI models explain in plain language whether it is safe or risky.",
+
+      // SMS Scanner
+      sms_placeholder:
+        "Paste any suspicious SMS or WhatsApp message here (bank alert, courier message, bKash/Nagad link)...",
+      sms_sample_btn: "Try Sample Phishing SMS",
+      sms_scan_btn: "Check SMS Links",
+      sms_scanning_btn: "Checking...",
+      sms_summary_title: "Links Found in This SMS",
+      sms_links_found: "links found",
+      sms_link_found_one: "link found",
+      sms_no_links: "No website links were found in this message.",
+      sms_shortener_tag: "Short Link",
+      sms_click_hint: "Tap any link below to see its full safety score and plain-language reasons.",
+      sms_sample_text:
+        "URGENT: Your bKash account is temporarily restricted! Verify within 2 hours at bkash-verify-kyc.xyz/login?id=88412 or bit.ly/3x99Verify to avoid suspension. Official site: https://www.bkash.com",
+
+      // QR Scanner
+      qr_upload_title: "Upload QR Image",
+      qr_upload_sub: "Choose a QR screenshot from your phone or computer",
+      qr_camera_start: "Start Camera",
       qr_camera_stop: "Stop Camera",
-      qr_camera_hint: "Point your camera at a QR code to decode it safely without opening the link.",
-      qr_payload_label: "Decoded QR Payload (Not Opened Automatically)",
-      qr_no_url_note: "Decoded text does not contain a web URL. No automatic link scan was triggered.",
-      qr_not_found: "No QR code could be decoded from this image. Try a clearer or closer image.",
+      qr_camera_hint: "Point your camera at a QR code to inspect it safely without opening the link.",
+      qr_payload_label: "Text Inside QR Code (Not Opened)",
+      qr_no_url_note: "This QR code does not contain a website link.",
+      qr_not_found: "Could not read a QR code from this image. Please try a clearer photo.",
       qr_camera_denied: "Camera access was denied or unavailable on this device.",
 
       // Verdict & Cards
       verdict_safe_pill: "SAFE",
       verdict_suspicious_pill: "SUSPICIOUS",
-      verdict_phish_pill: "PHISHING",
-      verdict_safe_title: "Legitimate Website",
-      verdict_suspicious_title: "Suspicious URL",
-      verdict_phish_title: "High Risk Phishing",
-      pred_legit: "Legitimate",
+      verdict_phish_pill: "PHISHING RISK",
+      verdict_safe_title: "Safe Website",
+      verdict_suspicious_title: "Be Careful — Suspicious Link",
+      verdict_phish_title: "Dangerous Phishing Site",
+      pred_legit: "Safe",
       pred_phish: "Phishing",
+      risk_band_legend: "0–44% Safe · 45–69% Suspicious · 70–100% Phishing",
 
-      export_json: "Export JSON",
-      exported_json: "Exported",
+      export_json: "Save JSON",
+      exported_json: "Saved",
       print_report: "Print Report",
 
       // SHAP Panel
-      shap_title: "Explainability Insights",
-      shap_sub: "Top 6 TreeSHAP drivers showing why this model reached its decision.",
-      shap_pulls_legit: "Pulls toward Legitimate",
-      shap_pushes_phish: "Pushes toward Phishing",
-      shap_key_factors: "Key Decision Factors",
+      shap_title: "Why did our AI decide this?",
+      shap_sub: "Plain-language breakdown of the top signs that raised or lowered the risk score.",
+      shap_pulls_legit: "Signs of a Safe Site",
+      shap_pushes_phish: "Signs of Phishing Risk",
+      shap_key_factors: "Key Reasons (Plain English)",
 
       // Technical Drawer
-      drawer_toggle: "Inspect Extracted Features & Raw Telemetry (89 Features)",
-      drawer_filter_ph: "Filter feature name",
-      drawer_col_label: "Human Label",
+      drawer_toggle: "View Technical Details & All 89 Features",
+      drawer_filter_ph: "Search features...",
+      drawer_col_label: "Feature Name",
       drawer_col_raw: "Model Column",
       drawer_col_val: "Value",
 
-      // Thesis Dashboard
-      thesis_title: "Thesis Research & Leakage Audit",
-      thesis_sub:
-        "Verified multi-dataset benchmarks across 370,614 unique URLs, PhiUSIIL leakage ablation, and SHAP vs. LIME findings.",
-      thesis_perf_title: "Best Model Performance by Dataset",
-      thesis_perf_sub: "Stratified 80:20 holdout accuracy and F1-score.",
-      thesis_leak_title: "PhiUSIIL Data Leakage Audit",
-      thesis_leak_sub: "Prevalence of URLSimilarityIndex == 100 by class.",
-      thesis_leak_pill: "Target Leakage",
-      thesis_ablation_title: "PhiUSIIL Ablation Study (Scenario A → B → C)",
-      thesis_ablation_sub: "Progressive removal of target leakage and crawl-dependent HTML features.",
-      thesis_cm_title: "Holdout Confusion Matrices",
-      thesis_cm_sub: "Verified test counts for best-performing estimators (0 = Legitimate, 1 = Phishing).",
-      thesis_acc_lbl: "Test Accuracy",
-      thesis_f1_lbl: "F1 Score",
-      thesis_xai_pill: "TreeSHAP Verified",
-    },
-
-    bn: {
-      nav_scanner: "লিংক স্ক্যানার",
-      nav_thesis: "থিসিস বিশ্লেষণ",
-
-      hero_title: "ব্যাখ্যাযোগ্য ফিশিং ওয়েবসাইট শনাক্তকরণ",
-      hero_sub:
-        "তিনটি স্বাধীন মেশিন লার্নিং মডেল, কনসেনসাস ফিউশন এবং রিয়েল-টাইম TreeSHAP ব্যাখ্যার মাধ্যমে যেকোনো URL, SMS বা QR কোড যাচাই করুন।",
-
-      mode_url: "URL স্ক্যান",
-      mode_sms: "SMS স্ক্যানার",
-      mode_qr: "QR স্ক্যানার",
-
-      url_placeholder: "যেকোনো ওয়েবসাইটের লিংক এখানে পেস্ট করুন, যেমন https://example.com",
-      scan_btn: "স্ক্যান করুন",
-      scanning_btn: "যাচাই হচ্ছে",
-      scan_options: "স্ক্যান অপশন",
-      fusion_strategy: "ফিউশন পদ্ধতি",
-      fusion_consensus: "কনসেনসাস-অ্যাওয়্যার ফিউশন (ডিফল্ট)",
-      fusion_weighted: "অ্যাকুরেসি-ওয়েটেড ফিউশন",
-      fusion_average: "সমান গড় (Equal Average)",
-      live_dns_title: "লাইভ DNS ও HTML যাচাই",
-      live_dns_sub: "৩ সেকেন্ড টাইমআউট · নিরপেক্ষ ফলব্যাক",
-
-      empty_title: "লিংক, SMS বা QR কোড যাচাইয়ের জন্য প্রস্তুত",
-      empty_sub:
-        "Mendeley, UCI Hybrid এবং PhiUSIIL URL-Only মডেলের ৮৯টি নিরাপত্তা ফিচার দিয়ে তাৎক্ষণিক বিশ্লেষণ করে।",
-
-      // SMS Scanner
-      sms_placeholder:
-        "সন্দেহজনক যেকোনো SMS বা WhatsApp মেসেজ এখানে পেস্ট করুন (যেমন ব্যাংক অ্যালার্ট, বিকাশ/নগদ ভেরিফিকেশন বা পার্সেল লিংক)...",
-      sms_sample_btn: "স্যাম্পল ফিশিং SMS",
-      sms_scan_btn: "SMS লিংক যাচাই করুন",
-      sms_scanning_btn: "SMS বিশ্লেষণ হচ্ছে",
-      sms_summary_title: "SMS লিংক বিশ্লেষণের সারসংক্ষেপ",
-      sms_links_found: "টি লিংক পাওয়া গেছে",
-      sms_link_found_one: "টি লিংক পাওয়া গেছে",
-      sms_no_links: "এই মেসেজের ভেতর কোনো ওয়েবসাইট লিংক পাওয়া যায়নি।",
-      sms_shortener_tag: "শর্টনার লিংক",
-      sms_click_hint: "পূর্ণাঙ্গ ৩-মডেল ফলাফল ও SHAP ব্যাখ্যা দেখতে নিচের যেকোনো লিংকে ক্লিক করুন।",
-      sms_sample_text:
-        "জরুরি বিজ্ঞপ্তি: আপনার bKash অ্যাকাউন্ট সাময়িকভাবে বন্ধ করা হয়েছে! ২ ঘণ্টার মধ্যে KYC যাচাই করুন bkash-verify-kyc.xyz/login?id=88412 অথবা bit.ly/3x99Verify লিংকে। অফিসিয়াল সাইট: https://www.bkash.com",
-
-      // QR Scanner
-      qr_upload_title: "QR কোড ছবি আপলোড করুন",
-      qr_upload_sub: "PNG/JPG QR ছবি এখানে ছাড়ুন বা ক্লিক করে বেছে নিন",
-      qr_camera_start: "লাইভ ক্যামেরা চালু করুন",
-      qr_camera_stop: "ক্যামেরা বন্ধ করুন",
-      qr_camera_hint: "লিংক অটোমেটিক না খুলেই নিরাপদভাবে যাচাই করতে ক্যামেরা QR কোডের সামনে ধরুন।",
-      qr_payload_label: "ডিকোড করা QR তথ্য (স্বয়ংক্রিয়ভাবে খোলা হয়নি)",
-      qr_no_url_note: "এই QR কোডের ভেতর কোনো ওয়েবসাইট URL পাওয়া যায়নি।",
-      qr_not_found: "এই ছবি থেকে কোনো QR কোড পড়া যায়নি। অনুগ্রহ করে আরও স্পষ্ট ছবি দিন।",
-      qr_camera_denied: "ক্যামেরা অনুমতি পাওয়া যায়নি বা এই ডিভাইসে ক্যামেরা চালু করা যাচ্ছে না।",
-
-      // Verdict & Cards
-      verdict_safe_pill: "নিরাপদ",
-      verdict_suspicious_pill: "সন্দেহজনক",
-      verdict_phish_pill: "উচ্চ ঝুঁকিপূর্ণ ফিশিং",
-      verdict_safe_title: "নিরাপদ ওয়েবসাইট",
-      verdict_suspicious_title: "সন্দেহজনক লিংক",
-      verdict_phish_title: "উচ্চ ঝুঁকিপূর্ণ ফিশিং",
-      pred_legit: "নিরাপদ",
-      pred_phish: "ফিশিং",
-
-      export_json: "JSON ডাউনলোড",
-      exported_json: "ডাউনলোড হয়েছে",
-      print_report: "রিপোর্ট প্রিন্ট",
-
-      // SHAP Panel
-      shap_title: "সিদ্ধান্তের ব্যাখ্যা (SHAP)",
-      shap_sub: "মডেলটি কেন এই ফলাফল দিল তা শীর্ষ ৬টি প্রভাবশালী ফিচারে দেখানো হয়েছে।",
-      shap_pulls_legit: "নিরাপদ হওয়ার পক্ষে প্রভাব",
-      shap_pushes_phish: "ফিশিং ঝুঁকি বাড়ানোর প্রভাব",
-      shap_key_factors: "মূল সিদ্ধান্তের কারণসমূহ",
-
-      // Technical Drawer
-      drawer_toggle: "বিস্তারিত ফিচার ও নেটওয়ার্ক তথ্য দেখুন (৮৯টি ফিচার)",
-      drawer_filter_ph: "ফিচারের নাম খুঁজুন",
-      drawer_col_label: "সহজ নাম",
-      drawer_col_raw: "মডেল কলাম",
-      drawer_col_val: "মান",
-
-      // Thesis Dashboard
-      thesis_title: "থিসিস গবেষণা ও ডেটা লিকেজ অডিট",
-      thesis_sub:
-        "৩,৭০,৬১৪টি ইউনিক URL-এর ওপর ৩টি ডেটাসেটের তুলনামূলক ফলাফল, PhiUSIIL লিকেজ অ্যাবলেশন ও SHAP বনাম LIME বিশ্লেষণ।",
-      thesis_perf_title: "ডেটাসেট অনুযায়ী সেরা মডেলের পারফরম্যান্স",
-      thesis_perf_sub: "৮০:২০ স্ট্র্যাটিফায়েড টেস্ট অ্যাকুরেসি এবং F1 স্কোর।",
-      thesis_leak_title: "PhiUSIIL ডেটা লিকেজ অডিট",
-      thesis_leak_sub: "শ্রেণিভেদে URLSimilarityIndex == 100-এর উপস্থিতি।",
-      thesis_leak_pill: "টার্গেট লিকেজ",
-      thesis_ablation_title: "PhiUSIIL অ্যাবলেশন স্টাডি (Scenario A → B → C)",
-      thesis_ablation_sub: "ডেটা লিকেজ ও HTML ফিচার বাদ দিয়ে বিশুদ্ধ URL মডেল তৈরি।",
-      thesis_cm_title: "হোল্ডআউট কনফিউশন ম্যাট্রিক্স",
-      thesis_cm_sub: "সেরা মডেলগুলোর প্রকৃত টেস্ট ফলাফল (0 = নিরাপদ, 1 = ফিশিং)।",
-      thesis_acc_lbl: "টেস্ট অ্যাকুরেসি",
-      thesis_f1_lbl: "F1 স্কোর",
-      thesis_xai_pill: "TreeSHAP যাচাইকৃত",
+      // Project Analysis Tab
+      analysis_title: "Project Analysis & Data Audit",
+      analysis_sub:
+        "Verified results across 370,614 unique URLs, 3 AI models, data leakage removal, and SHAP vs. LIME explainability.",
+      analysis_perf_title: "Model Accuracy Comparison",
+      analysis_perf_sub: "Test accuracy and F1 score of the best model on each dataset.",
+      analysis_leak_title: "PhiUSIIL Data Leakage Audit",
+      analysis_leak_sub: "How often URLSimilarityIndex == 100 appeared in safe vs. phishing links.",
+      analysis_leak_pill: "Leakage Found",
+      analysis_ablation_title: "Leakage Removal Steps (Scenario A → B → C)",
+      analysis_ablation_sub: "How removing leaked and HTML features produced a fast, honest real-time model.",
+      analysis_cm_title: "Test Confusion Matrices",
+      analysis_cm_sub: "Exact test prediction counts for each model (0 = Safe, 1 = Phishing).",
+      analysis_acc_lbl: "Accuracy",
+      analysis_f1_lbl: "F1 Score",
+      analysis_xai_pill: "TreeSHAP Verified",
     },
   };
 
   window.PhishGuardI18n = {
-    t(key, lang = "en") {
-      const table = DICT[lang] || DICT.en;
+    t(key, lang = "bn") {
+      const table = DICT[lang] || DICT.bn;
       return table[key] ?? DICT.en[key] ?? key;
     },
-    fusionLabel(mode, lang = "en") {
+    fusionLabel(mode, lang = "bn") {
       if (lang === "bn") {
         return (
           {
-            consensus: "কনসেনসাস-অ্যাওয়্যার",
-            weighted: "অ্যাকুরেসি-ওয়েটেড",
+            consensus: "স্মার্ট কনসেনসাস",
+            weighted: "অ্যাকুরেসি গড়",
             average: "সমান গড়",
           }[mode] || mode
         );
       }
       return (
         {
-          consensus: "Consensus-Aware",
+          consensus: "Smart Consensus",
           weighted: "Accuracy-Weighted",
-          average: "Equal-Weight",
+          average: "Equal Average",
         }[mode] || mode
       );
     },
-    statusPill(riskLevel, lang = "en") {
+    statusPill(riskLevel, lang = "bn") {
       const t = (k) => this.t(k, lang);
       if (riskLevel === "Safe") return { cls: "status-safe", label: t("verdict_safe_pill") };
       if (riskLevel === "Legitimate") return { cls: "status-safe", label: t("pred_legit") };
@@ -235,7 +237,7 @@
       if (riskLevel === "Phishing") return { cls: "status-phish", label: t("pred_phish") };
       return { cls: "status-neutral", label: riskLevel || "—" };
     },
-    verdictTitle(riskLevel, lang = "en") {
+    verdictTitle(riskLevel, lang = "bn") {
       if (riskLevel === "Safe") return this.t("verdict_safe_title", lang);
       if (riskLevel === "Suspicious") return this.t("verdict_suspicious_title", lang);
       return this.t("verdict_phish_title", lang);

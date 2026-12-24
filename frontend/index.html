@@ -1,9 +1,13 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="bn" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PhishGuard XAI — Explainable Phishing URL Detector</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PhishGuard XAI — ফিশিং ওয়েবসাইট ও লিংক যাচাই</title>
+  <meta name="theme-color" content="#EAF0F9" />
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/static/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Bengali:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -24,79 +28,80 @@
 
   <!-- Print-only Header -->
   <div id="print-header" class="hidden px-6 pt-4 pb-3 border-b border-slate-300 mb-4 app-layer">
-    <div class="text-base font-semibold text-slate-900">PhishGuard XAI — Phishing URL Inspection Summary</div>
+    <div class="text-base font-semibold text-slate-900">PhishGuard XAI — Inspection Summary</div>
     <div id="print-timestamp" class="text-xs text-slate-600 mt-1"></div>
   </div>
 
-  <!-- Floating Fixed Liquid Glass Header -->
+  <!-- Floating Fixed Mobile-Responsive Liquid Glass Header -->
   <header class="top-header no-print app-layer">
     <div class="header-capsule">
+      <!-- Brand Logo + Name -->
       <div class="flex items-center gap-2.5 shrink-0">
-        <span class="brand-mark">
-          <i data-lucide="shield-check" class="w-4 h-4" style="color: var(--text-primary);"></i>
-        </span>
+        <img src="/static/logo.svg" alt="PhishGuard XAI Logo" class="brand-logo" width="32" height="32" />
         <span class="text-[15px] font-semibold tracking-tight">PhishGuard XAI</span>
       </div>
 
-      <nav class="nav-pill-group" aria-label="Primary navigation">
-        <button type="button" class="nav-pill active" data-tab="scanner" data-i18n="nav_scanner">URL Scanner</button>
-        <button type="button" class="nav-pill" data-tab="thesis" data-i18n="nav_thesis">Thesis Analytics</button>
-      </nav>
+      <!-- Primary Navigation Tabs (2 Clean Tabs) -->
+      <div class="header-nav-slot">
+        <nav class="nav-pill-group" aria-label="Primary navigation">
+          <button type="button" class="nav-pill active" data-tab="scanner" data-i18n="nav_scanner">লিংক চেক</button>
+          <button type="button" class="nav-pill" data-tab="analysis" data-i18n="nav_analysis">প্রজেক্ট বিশ্লেষণ</button>
+        </nav>
+      </div>
 
+      <!-- Right: Default বাংলা | EN Toggle + Light/Dark Toggle -->
       <div class="flex items-center gap-2 shrink-0">
-        <!-- Bilingual EN / বাংলা Toggle -->
         <div class="lang-pill-group" role="group" aria-label="Language switch">
-          <button type="button" class="lang-pill active" data-lang="en">EN</button>
-          <button type="button" class="lang-pill" data-lang="bn">বাংলা</button>
+          <button type="button" class="lang-pill active" data-lang="bn">বাংলা</button>
+          <button type="button" class="lang-pill" data-lang="en">EN</button>
         </div>
 
-        <!-- Light / Dark Theme Toggle -->
-        <button type="button" id="theme-toggle-btn" class="icon-btn" title="Toggle light or dark glass theme" aria-label="Toggle light or dark glass theme">
+        <button type="button" id="theme-toggle-btn" class="icon-btn" title="Light / Dark mode" aria-label="Toggle theme">
           <i data-lucide="moon" class="w-4 h-4" id="theme-icon"></i>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Centered Executive Container (max-width: 1120px) -->
-  <main class="main-shell flex-1 max-w-[1120px] w-full mx-auto px-6 pb-10 space-y-7 app-layer">
+  <!-- Main Centered Responsive Container -->
+  <main class="main-shell flex-1 max-w-[1120px] w-full mx-auto px-6 pb-12 space-y-6 app-layer">
 
     <!-- =================================================================== -->
-    <!-- TAB 1: LIVE SCANNER (URL | SMS | QR Modes + 5-Layer Output)         -->
+    <!-- TAB 1: LIVE SCANNER (URL | SMS | QR + 5-Layer Liquid Glass Output)  -->
     <!-- =================================================================== -->
-    <section id="tab-scanner" class="space-y-6">
+    <section id="tab-scanner" class="space-y-5 sm:space-y-6">
 
-      <!-- Calm Hero Header -->
-      <div class="text-center max-w-2xl mx-auto space-y-2 pt-1 no-print">
-        <h1 class="text-3xl sm:text-[34px] font-semibold tracking-tight leading-tight" data-i18n="hero_title">
-          Explainable Phishing URL Analysis
+      <!-- Friendly Hero Header -->
+      <div class="text-center max-w-2xl mx-auto space-y-2 pt-1 no-print px-1">
+        <h1 class="text-2xl sm:text-[32px] font-semibold tracking-tight leading-snug" data-i18n="hero_title">
+          যেকোনো লিংক, SMS বা QR নিরাপদ কি না যাচাই করুন
         </h1>
-        <p class="text-sm" style="color: var(--text-secondary);" data-i18n="hero_sub">
-          Evaluate any URL, SMS message, or QR code across three independent phishing models with Consensus-Aware Fusion and real-time TreeSHAP attribution.
+        <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-secondary);" data-i18n="hero_sub">
+          ৩টি স্মার্ট AI মডেল দিয়ে মুহূর্তেই জানুন ওয়েবসাইটটি আসল নাকি ফিশিং — সাথে সহজ ভাষায় কারণ দেখুন।
         </p>
       </div>
 
-      <!-- Clean Segmented Mode Switcher: URL Scan | SMS Scanner | QR Scanner -->
+      <!-- Clean Segmented Mode Switcher: Link | SMS | QR -->
       <div class="flex justify-center no-print">
         <div class="segmented-group" id="scan-mode-tabs" role="tablist">
           <button type="button" class="segmented-tab active inline-flex items-center gap-1.5" data-scan-mode="url">
             <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
-            <span data-i18n="mode_url">URL Scan</span>
+            <span data-i18n="mode_url">লিংক চেক</span>
           </button>
           <button type="button" class="segmented-tab inline-flex items-center gap-1.5" data-scan-mode="sms">
             <i data-lucide="message-square-warning" class="w-3.5 h-3.5"></i>
-            <span data-i18n="mode_sms">SMS Scanner</span>
+            <span data-i18n="mode_sms">SMS চেক</span>
           </button>
           <button type="button" class="segmented-tab inline-flex items-center gap-1.5" data-scan-mode="qr">
             <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
-            <span data-i18n="mode_qr">QR Scanner</span>
+            <span data-i18n="mode_qr">QR কোড</span>
           </button>
         </div>
       </div>
 
-      <!-- MODE A: Sticky URL Input Dock -->
+      <!-- MODE A: Fixed/Sticky URL Input Bar -->
       <div id="mode-panel-url" class="sticky-search-dock no-print">
-        <form id="scan-form" class="max-w-3xl mx-auto space-y-2.5">
+        <form id="scan-form" class="max-w-3xl mx-auto space-y-2">
           <div class="search-capsule">
             <i data-lucide="search" class="w-4 h-4 shrink-0" style="color: var(--text-muted);"></i>
             <input
@@ -104,40 +109,40 @@
               type="text"
               class="search-input"
               data-i18n-placeholder="url_placeholder"
-              placeholder="Paste any website URL to inspect, e.g. https://example.com"
+              placeholder="যেকোনো লিংক এখানে পেস্ট করুন (যেমন https://example.com)"
               autocomplete="off"
               spellcheck="false"
               required
             />
             <button id="scan-btn" type="submit" class="btn-primary">
-              <span id="scan-btn-text" data-i18n="scan_btn">Scan URL</span>
+              <span id="scan-btn-text" data-i18n="scan_btn">যাচাই</span>
             </button>
           </div>
 
-          <!-- Right-Aligned Scan Options Popover -->
+          <!-- Clean Right-Aligned Settings Popover -->
           <div class="flex items-center justify-end">
             <div class="relative">
               <button type="button" id="options-toggle-btn" class="btn-glass" aria-expanded="false" aria-haspopup="true">
                 <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                <span data-i18n="scan_options">Scan Options</span>
+                <span data-i18n="scan_options">সেটিংস</span>
               </button>
 
               <div id="options-popover" class="popover-panel hidden space-y-4">
                 <div class="space-y-1.5">
                   <label for="fusion-mode" class="block text-xs font-medium" style="color: var(--text-secondary);" data-i18n="fusion_strategy">
-                    Fusion Strategy
+                    বিশ্লেষণ পদ্ধতি
                   </label>
                   <select id="fusion-mode" class="select-control">
-                    <option value="consensus" selected data-i18n="fusion_consensus">Consensus-Aware Fusion (Default)</option>
-                    <option value="weighted" data-i18n="fusion_weighted">Accuracy-Weighted Soft-Voting</option>
-                    <option value="average" data-i18n="fusion_average">Equal-Weight Average</option>
+                    <option value="consensus" selected data-i18n="fusion_consensus">স্মার্ট কনসেনসাস (সেরা)</option>
+                    <option value="weighted" data-i18n="fusion_weighted">অ্যাকুরেসি-ভিত্তিক গড়</option>
+                    <option value="average" data-i18n="fusion_average">সাধারণ সমান গড়</option>
                   </select>
                 </div>
 
                 <div class="pt-3 hairline-t flex items-center justify-between gap-3">
                   <div class="space-y-0.5">
-                    <div class="text-xs font-medium" data-i18n="live_dns_title">Live DNS &amp; HTML Check</div>
-                    <div class="text-[11px]" style="color: var(--text-muted);" data-i18n="live_dns_sub">3s timeout · Neutral fallback</div>
+                    <div class="text-xs font-medium" data-i18n="live_dns_title">লাইভ ওয়েবসাইট ও SSL চেক</div>
+                    <div class="text-[11px]" style="color: var(--text-muted);" data-i18n="live_dns_sub">৩ সেকেন্ডে আসল সাইট ও লক যাচাই</div>
                   </div>
                   <label class="cursor-pointer flex items-center">
                     <input id="live-fetch-checkbox" type="checkbox" class="sr-only" checked />
@@ -159,62 +164,58 @@
             id="sms-input"
             class="glass-textarea"
             data-i18n-placeholder="sms_placeholder"
-            placeholder="Paste any suspicious SMS or WhatsApp message here..."
+            placeholder="সন্দেহজনক যেকোনো SMS বা WhatsApp মেসেজ এখানে পেস্ট করুন..."
             required
           ></textarea>
-          <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
             <button type="button" id="sms-sample-btn" class="btn-glass">
               <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-              <span data-i18n="sms_sample_btn">Sample Phishing SMS</span>
+              <span data-i18n="sms_sample_btn">নমুনা ফিশিং SMS দেখুন</span>
             </button>
             <button type="submit" id="sms-scan-btn" class="btn-primary">
-              <span id="sms-scan-btn-text" data-i18n="sms_scan_btn">Scan SMS Links</span>
+              <span id="sms-scan-btn-text" data-i18n="sms_scan_btn">SMS লিংক চেক করুন</span>
             </button>
           </div>
         </form>
 
-        <!-- SMS Extracted Links Breakdown -->
-        <div id="sms-results-card" class="hidden glass-card p-6 space-y-4">
+        <div id="sms-results-card" class="hidden glass-card p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-semibold" data-i18n="sms_summary_title">SMS Link Inspection Summary</h3>
+              <h3 class="text-sm font-semibold" data-i18n="sms_summary_title">SMS-এ পাওয়া লিংকগুলোর ফলাফল</h3>
               <p id="sms-summary-meta" class="text-xs mt-0.5" style="color: var(--text-secondary);"></p>
             </div>
             <span id="sms-overall-pill" class="status-pill status-neutral">—</span>
           </div>
 
-          <div id="sms-highlighted-preview" class="glass-inset p-4 text-xs leading-relaxed break-words" style="color: var(--text-secondary);"></div>
+          <div id="sms-highlighted-preview" class="glass-inset p-3.5 sm:p-4 text-xs leading-relaxed break-words" style="color: var(--text-secondary);"></div>
 
           <div id="sms-links-list" class="space-y-2.5"></div>
         </div>
       </div>
 
-      <!-- MODE C: QR Code Scanner Panel (Upload Image + Live Camera via jsQR) -->
+      <!-- MODE C: QR Code Scanner Panel -->
       <div id="mode-panel-qr" class="hidden max-w-3xl mx-auto space-y-4 no-print">
-        <div class="glass-card p-6 space-y-5">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-            <!-- Upload QR Image -->
+        <div class="glass-card p-5 sm:p-6 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
             <div id="qr-dropzone" class="qr-dropzone flex flex-col items-center justify-center gap-2">
               <input id="qr-file-input" type="file" accept="image/*" class="hidden" />
               <i data-lucide="image-up" class="w-6 h-6" style="color: var(--text-muted);"></i>
-              <div class="text-sm font-medium" data-i18n="qr_upload_title">Upload QR Code Image</div>
-              <div class="text-xs" style="color: var(--text-muted);" data-i18n="qr_upload_sub">Drop a PNG/JPG QR screenshot or click to browse</div>
+              <div class="text-sm font-medium" data-i18n="qr_upload_title">QR কোডের ছবি দিন</div>
+              <div class="text-xs" style="color: var(--text-muted);" data-i18n="qr_upload_sub">ফোন বা কম্পিউটার থেকে QR ছবি বাছাই করুন</div>
             </div>
 
-            <!-- Live Camera Scanner -->
             <div class="glass-inset p-5 flex flex-col items-center justify-center text-center gap-3">
               <i data-lucide="camera" class="w-6 h-6" style="color: var(--text-muted);"></i>
               <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="qr_camera_hint">
-                Point your camera at a QR code to decode it safely without opening the link.
+                লিংক না খুলেই নিরাপদভাবে QR কোড স্ক্যান করতে ক্যামেরা ধরুন।
               </p>
               <button type="button" id="qr-camera-btn" class="btn-glass">
                 <i data-lucide="video" class="w-3.5 h-3.5"></i>
-                <span id="qr-camera-btn-text" data-i18n="qr_camera_start">Start Live Camera</span>
+                <span id="qr-camera-btn-text" data-i18n="qr_camera_start">ক্যামেরা চালু করুন</span>
               </button>
             </div>
           </div>
 
-          <!-- Hidden Camera Stream Container -->
           <div id="qr-camera-wrap" class="hidden space-y-2 text-center">
             <div class="qr-video-box">
               <video id="qr-video" autoplay playsinline muted class="w-full block"></video>
@@ -222,10 +223,9 @@
           </div>
           <canvas id="qr-canvas" class="hidden"></canvas>
 
-          <!-- Safely Displayed Decoded QR Payload (NEVER auto-opened) -->
           <div id="qr-decoded-box" class="hidden glass-inset p-4 space-y-1.5">
             <div class="text-xs font-medium" style="color: var(--text-muted);" data-i18n="qr_payload_label">
-              Decoded QR Payload (Not Opened Automatically)
+              QR কোডের ভেতরের লেখা (স্বয়ংক্রিয়ভাবে খোলা হয়নি)
             </div>
             <div id="qr-decoded-text" class="text-xs font-mono-num break-all"></div>
             <div id="qr-decoded-note" class="hidden text-xs pt-1" style="color: var(--text-secondary);"></div>
@@ -236,32 +236,34 @@
       <!-- Shared Error Banner -->
       <div id="scan-error" class="hidden max-w-3xl mx-auto px-4 py-3 rounded-2xl text-sm" style="background-color: var(--phish-bg); border: 1px solid var(--phish-border); color: var(--phish);"></div>
 
-      <!-- Calm Empty Glass Stage -->
-      <div id="scanner-empty" class="glass-card p-12 text-center space-y-2 max-w-3xl mx-auto">
-        <p class="text-sm font-medium" data-i18n="empty_title">Ready to inspect a link, SMS, or QR code</p>
-        <p class="text-xs" style="color: var(--text-muted);" data-i18n="empty_sub">
-          Analyzes 89 lexical, certificate, and structural features across Mendeley Lexical, UCI Hybrid, and PhiUSIIL URL-Only.
+      <!-- Calm Empty Stage -->
+      <div id="scanner-empty" class="glass-card p-8 sm:p-12 text-center space-y-2 max-w-3xl mx-auto">
+        <p class="text-sm font-medium" data-i18n="empty_title">যেকোনো লিংক, SMS বা QR যাচাই করতে প্রস্তুত</p>
+        <p class="text-xs leading-relaxed" style="color: var(--text-muted);" data-i18n="empty_sub">
+          ওপরে লিংক পেস্ট করে যাচাই চাপুন — আমাদের ৩টি AI মডেল মিলে নিরাপদ ও ঝুঁকির কারণ সহজভাবে দেখাবে।
         </p>
       </div>
 
-      <!-- Scan Output Stack (Layers 2–5) -->
-      <div id="scanner-results" class="hidden space-y-6">
+      <!-- Scan Output Stack -->
+      <div id="scanner-results" class="hidden space-y-5 sm:space-y-6">
 
-        <!-- LAYER 2: Primary Verdict Liquid Glass Card -->
-        <div class="glass-card p-7 sm:p-8 space-y-5">
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <!-- LAYER 2: Primary Verdict Card -->
+        <div class="glass-card verdict-card-shell p-5 sm:p-8 space-y-5">
+          <div id="verdict-accent-line" class="verdict-accent-line"></div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center pt-1">
             <div class="md:col-span-8 space-y-3 min-w-0">
               <div class="flex items-center gap-2.5">
-                <span id="verdict-pill" class="status-pill status-safe">SAFE</span>
+                <span id="verdict-pill" class="status-pill status-safe">নিরাপদ</span>
               </div>
-              <h2 id="verdict-title" class="text-2xl sm:text-[26px] font-semibold tracking-tight">Legitimate Website</h2>
+              <h2 id="verdict-title" class="text-xl sm:text-[26px] font-semibold tracking-tight leading-snug">নিরাপদ ওয়েবসাইট</h2>
               <p id="verdict-summary" class="text-sm leading-relaxed" style="color: var(--text-secondary);"></p>
               <div id="verdict-url" class="glass-inset text-xs font-mono-num break-all px-3.5 py-2.5" style="color: var(--text-secondary);"></div>
             </div>
 
             <!-- Minimalist Semicircular Risk Gauge -->
             <div class="md:col-span-4 flex flex-col items-center justify-center">
-              <div class="relative w-48 h-[104px] flex items-end justify-center">
+              <div class="relative w-44 sm:w-48 h-[104px] flex items-end justify-center">
                 <svg viewBox="0 0 180 100" class="w-full h-full overflow-visible">
                   <path
                     d="M 16 90 A 74 74 0 0 1 164 90"
@@ -283,16 +285,19 @@
                   />
                 </svg>
                 <div class="absolute bottom-0 text-center">
-                  <div id="verdict-score" class="text-[30px] leading-none font-semibold font-mono-num">0.0%</div>
+                  <div id="verdict-score" class="text-[28px] sm:text-[30px] leading-none font-semibold font-mono-num">0.0%</div>
                 </div>
               </div>
               <div id="verdict-consensus" class="mt-2.5 text-xs font-medium" style="color: var(--text-secondary);">
-                3/3 Models Safe
+                ৩/৩ মডেল নিরাপদ বলেছে
+              </div>
+              <div class="mt-1 text-[10.5px] text-center" style="color: var(--text-muted);" data-i18n="risk_band_legend">
+                ০–৪৪% নিরাপদ · ৪৫–৬৯% সন্দেহজনক · ৭০–১০০% ফিশিং
               </div>
             </div>
           </div>
 
-          <!-- Optional Single Calm Glass Info Banner (Only on Strong Disagreement) -->
+          <!-- Optional Single Calm Disagreement Info Banner -->
           <div id="disagreement-banner" class="hidden px-4 py-3 rounded-2xl text-xs leading-relaxed flex items-start gap-2.5" style="background: var(--info-bg); border: 1px solid var(--info-border); color: var(--text-secondary);">
             <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
             <div>
@@ -302,83 +307,81 @@
             </div>
           </div>
 
-          <!-- Muted Bottom Divider Strip -->
+          <!-- Muted Footer Strip -->
           <div class="pt-4 hairline-t flex flex-wrap items-center justify-between gap-3">
-            <div id="verdict-meta-strip" class="text-xs font-mono-num" style="color: var(--text-muted);">
-              Fusion: Consensus-Aware · Scan Time: 0 ms
-            </div>
+            <div id="verdict-meta-strip" class="text-xs font-mono-num" style="color: var(--text-muted);">—</div>
             <div class="flex items-center gap-2 no-print">
               <button type="button" id="export-json-btn" class="btn-glass">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                <span data-i18n="export_json">Export JSON</span>
+                <span data-i18n="export_json">JSON সেভ</span>
               </button>
               <button type="button" id="export-pdf-btn" class="btn-glass">
                 <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                <span data-i18n="print_report">Print Report</span>
+                <span data-i18n="print_report">রিপোর্ট প্রিন্ট</span>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- LAYER 3: Ultra-Clean 3-Model Glass Breakdown Strip -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="model-cards-grid"></div>
+        <!-- LAYER 3: 3-Model Clean Breakdown Strip -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5" id="model-cards-grid"></div>
 
-        <!-- LAYER 4: Explainability Glass Panel (SHAP Insights) -->
-        <div class="glass-card p-7 sm:p-8 space-y-6">
+        <!-- LAYER 4: Explainability Panel (SHAP Insights) -->
+        <div class="glass-card p-5 sm:p-8 space-y-5 sm:space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="space-y-0.5">
-              <h3 class="text-base font-semibold tracking-tight" data-i18n="shap_title">Explainability Insights</h3>
+              <h3 class="text-base font-semibold tracking-tight" data-i18n="shap_title">কেন এই ফলাফল এলো? (AI ব্যাখ্যা)</h3>
               <p class="text-xs" style="color: var(--text-secondary);" data-i18n="shap_sub">
-                Top 6 TreeSHAP drivers showing why this model reached its decision.
+                সহজ ভাষায় দেখুন কোন বিষয়গুলো ঝুঁকি বাড়িয়েছে বা নিরাপদ প্রমাণ করেছে।
               </p>
             </div>
 
             <div class="segmented-group" id="shap-model-tabs" role="tablist">
-              <button type="button" class="segmented-tab active" data-shap-model="phiusiil">PhiUSIIL URL-Only</button>
-              <button type="button" class="segmented-tab" data-shap-model="uci">UCI Hybrid</button>
-              <button type="button" class="segmented-tab" data-shap-model="mendeley">Mendeley Lexical</button>
+              <button type="button" class="segmented-tab active" data-shap-model="phiusiil">PhiUSIIL URL-অনলি</button>
+              <button type="button" class="segmented-tab" data-shap-model="uci">UCI হাইব্রিড</button>
+              <button type="button" class="segmented-tab" data-shap-model="mendeley">Mendeley লেক্সিক্যাল</button>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
             <div class="lg:col-span-7 space-y-3">
-              <div class="flex items-center justify-between text-xs" style="color: var(--text-muted);">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs" style="color: var(--text-muted);">
                 <span class="inline-flex items-center gap-1.5">
                   <span class="w-2 h-2 rounded-full" style="background-color: var(--safe);"></span>
-                  <span data-i18n="shap_pulls_legit">Pulls toward Legitimate</span>
+                  <span data-i18n="shap_pulls_legit">নিরাপদ হওয়ার প্রমাণ</span>
                 </span>
                 <span class="inline-flex items-center gap-1.5">
                   <span class="w-2 h-2 rounded-full" style="background-color: var(--phish);"></span>
-                  <span data-i18n="shap_pushes_phish">Pushes toward Phishing</span>
+                  <span data-i18n="shap_pushes_phish">ঝুঁকি বাড়ানোর কারণ</span>
                 </span>
               </div>
-              <div class="relative h-[270px] w-full">
+              <div class="relative h-[250px] sm:h-[270px] w-full">
                 <canvas id="shap-chart"></canvas>
               </div>
             </div>
 
             <div class="lg:col-span-5 space-y-3">
-              <h4 class="text-xs font-medium" style="color: var(--text-muted);" data-i18n="shap_key_factors">Key Decision Factors</h4>
+              <h4 class="text-xs font-medium" style="color: var(--text-muted);" data-i18n="shap_key_factors">মূল কারণগুলো (সহজ ভাষায়)</h4>
               <ul id="shap-reasons-list" class="space-y-3 list-none p-0 m-0"></ul>
             </div>
           </div>
         </div>
 
-        <!-- LAYER 5: Collapsible Technical Glass Drawer (Closed by Default) -->
+        <!-- LAYER 5: Collapsible Technical Drawer -->
         <div class="glass-card overflow-hidden no-print">
           <button
             type="button"
             id="drawer-toggle-btn"
-            class="w-full px-7 py-4 flex items-center justify-between text-left bg-transparent border-0 cursor-pointer"
+            class="w-full px-5 sm:px-7 py-4 flex items-center justify-between text-left bg-transparent border-0 cursor-pointer"
             style="color: var(--text-secondary);"
             aria-expanded="false"
           >
-            <span class="text-xs font-medium" data-i18n="drawer_toggle">Inspect Extracted Features &amp; Raw Telemetry (89 Features)</span>
-            <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="drawer-chevron"></i>
+            <span class="text-xs font-medium" data-i18n="drawer_toggle">বিস্তারিত টেকনিক্যাল তথ্য দেখুন (৮৯টি ফিচার)</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 transition-transform shrink-0" id="drawer-chevron"></i>
           </button>
 
-          <div id="technical-drawer" class="hidden px-7 pb-7 pt-4 hairline-t space-y-4">
-            <div id="telemetry-strip" class="glass-inset text-xs font-mono-num px-4 py-2.5" style="color: var(--text-secondary);"></div>
+          <div id="technical-drawer" class="hidden px-5 sm:px-7 pb-6 pt-4 hairline-t space-y-4">
+            <div id="telemetry-strip" class="glass-inset text-xs font-mono-num px-3.5 py-2.5 break-words" style="color: var(--text-secondary);"></div>
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="segmented-group" id="drawer-model-tabs">
@@ -390,7 +393,7 @@
                 id="features-search"
                 type="text"
                 data-i18n-placeholder="drawer_filter_ph"
-                placeholder="Filter feature name"
+                placeholder="ফিচারের নাম খুঁজুন..."
                 class="select-control sm:w-56"
               />
             </div>
@@ -399,9 +402,9 @@
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th data-i18n="drawer_col_label">Human Label</th>
-                    <th data-i18n="drawer_col_raw">Model Column</th>
-                    <th class="text-right" data-i18n="drawer_col_val">Value</th>
+                    <th data-i18n="drawer_col_label">ফিচারের নাম</th>
+                    <th data-i18n="drawer_col_raw">কোড কলাম</th>
+                    <th class="text-right" data-i18n="drawer_col_val">মান</th>
                   </tr>
                 </thead>
                 <tbody id="features-table-body"></tbody>
@@ -414,67 +417,67 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- TAB 2: THESIS ANALYTICS & LEAKAGE AUDIT                             -->
+    <!-- TAB 2: PROJECT ANALYSIS & DATA AUDIT                                -->
     <!-- =================================================================== -->
-    <section id="tab-thesis" class="hidden space-y-6">
-      <div class="space-y-1">
-        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight" data-i18n="thesis_title">Thesis Research &amp; Leakage Audit</h1>
-        <p class="text-sm" style="color: var(--text-secondary);" data-i18n="thesis_sub">
-          Verified multi-dataset benchmarks across 370,614 unique URLs, PhiUSIIL leakage ablation, and SHAP vs. LIME findings.
+    <section id="tab-analysis" class="hidden space-y-5 sm:space-y-6">
+      <div class="space-y-1 px-1">
+        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight" data-i18n="analysis_title">প্রজেক্ট বিশ্লেষণ ও ডেটা অডিট</h1>
+        <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-secondary);" data-i18n="analysis_sub">
+          ৩,৭০,৬১৪টি ইউনিক ওয়েবসাইট ডেটা, ৩টি AI মডেলের ফলাফল, ডেটা লিকেজ সমাধান এবং ব্যাখ্যাযোগ্যতা বিশ্লেষণ।
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="thesis-dataset-cards"></div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5" id="analysis-dataset-cards"></div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-6 glass-card p-6 sm:p-7 space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+        <div class="lg:col-span-6 glass-card p-5 sm:p-7 space-y-4">
           <div>
-            <h2 class="text-base font-semibold" data-i18n="thesis_perf_title">Best Model Performance by Dataset</h2>
-            <p class="text-xs mt-0.5" style="color: var(--text-secondary);" data-i18n="thesis_perf_sub">Stratified 80:20 holdout accuracy and F1-score.</p>
+            <h2 class="text-base font-semibold" data-i18n="analysis_perf_title">৩টি মডেলের তুলনামূলক পারফরম্যান্স</h2>
+            <p class="text-xs mt-0.5" style="color: var(--text-secondary);" data-i18n="analysis_perf_sub">প্রতিটি ডেটাসেটে সেরা মডেলের টেস্ট অ্যাকুরেসি এবং F1 স্কোর।</p>
           </div>
-          <div class="relative h-[250px]">
-            <canvas id="thesis-accuracy-chart"></canvas>
+          <div class="relative h-[240px] sm:h-[250px]">
+            <canvas id="analysis-accuracy-chart"></canvas>
           </div>
         </div>
 
-        <div class="lg:col-span-6 glass-card p-6 sm:p-7 space-y-4">
+        <div class="lg:col-span-6 glass-card p-5 sm:p-7 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <h2 class="text-base font-semibold" data-i18n="thesis_leak_title">PhiUSIIL Data Leakage Audit</h2>
-              <p class="text-xs mt-0.5" style="color: var(--text-secondary);" data-i18n="thesis_leak_sub">Prevalence of URLSimilarityIndex == 100 by class.</p>
+              <h2 class="text-base font-semibold" data-i18n="analysis_leak_title">PhiUSIIL ডেটা লিকেজ অডিট</h2>
+              <p class="text-xs mt-0.5" style="color: var(--text-secondary);" data-i18n="analysis_leak_sub">URLSimilarityIndex == 100 কীভাবে আসল বনাম ফিশিং ডেটায় ছিল।</p>
             </div>
-            <span class="status-pill status-phish" data-i18n="thesis_leak_pill">Target Leakage</span>
+            <span class="status-pill status-phish" data-i18n="analysis_leak_pill">ডেটা লিকেজ শনাক্ত</span>
           </div>
           <div id="leakage-panel" class="space-y-3"></div>
         </div>
       </div>
 
-      <div class="glass-card p-6 sm:p-7 space-y-5">
+      <div class="glass-card p-5 sm:p-7 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <h2 class="text-base font-semibold" data-i18n="thesis_ablation_title">PhiUSIIL Ablation Study (Scenario A → B → C)</h2>
-            <p class="text-xs mt-0.5" style="color: var(--text-secondary);" data-i18n="thesis_ablation_sub">Progressive removal of target leakage and crawl-dependent HTML features.</p>
+            <h2 class="text-base font-semibold" data-i18n="analysis_ablation_title">লিকেজ সমাধানের ধাপ (Scenario A → B → C)</h2>
+            <p class="text-xs mt-0.5" style="color: var(--text-secondary);" data-i18n="analysis_ablation_sub">ভুয়া লিকেজ ও HTML ফিচার বাদ দিয়ে আসল রিয়েল-টাইম মডেল তৈরির ফলাফল।</p>
           </div>
           <span class="text-xs font-mono-num" style="color: var(--text-secondary);">Scenario C 5-Fold CV F1: 99.60 ± 0.03%</span>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div class="lg:col-span-5 relative h-[220px]">
-            <canvas id="thesis-ablation-chart"></canvas>
+            <canvas id="analysis-ablation-chart"></canvas>
           </div>
           <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3.5" id="ablation-cards-grid"></div>
         </div>
       </div>
 
-      <div class="glass-card p-6 sm:p-7 space-y-4">
+      <div class="glass-card p-5 sm:p-7 space-y-4">
         <div>
-          <h2 class="text-base font-semibold" data-i18n="thesis_cm_title">Holdout Confusion Matrices</h2>
-          <p class="text-xs mt-0.5" style="color: var(--text-secondary);" data-i18n="thesis_cm_sub">Verified test counts for best-performing estimators (0 = Legitimate, 1 = Phishing).</p>
+          <h2 class="text-base font-semibold" data-i18n="analysis_cm_title">টেস্ট কনফিউশন ম্যাট্রিক্স</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-secondary);" data-i18n="analysis_cm_sub">সঠিক ও ভুল শনাক্তকরণের আসল হিসাব (0 = নিরাপদ, 1 = ফিশিং)।</p>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="confusion-matrices-grid"></div>
       </div>
 
-      <div class="glass-card p-6 sm:p-7 space-y-4" id="xai-insight-card"></div>
+      <div class="glass-card p-5 sm:p-7 space-y-4" id="xai-insight-card"></div>
     </section>
 
   </main>

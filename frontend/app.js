@@ -1,4 +1,4 @@
-/* PhishGuard XAI — Liquid Glass Bilingual Controller (URL + SMS + QR + SHAP) */
+/* PhishGuard XAI — Mobile-First Liquid Glass Controller (Default: বাংলা | EN) */
 
 (() => {
   "use strict";
@@ -7,9 +7,9 @@
 
   const STATE = {
     theme: "light",
-    lang: "en",
-    activeTab: "scanner",
-    scanMode: "url", // "url" | "sms" | "qr"
+    lang: "bn",
+    activeTab: "scanner", // "scanner" | "analysis"
+    scanMode: "url",      // "url" | "sms" | "qr"
     lastScan: null,
     lastSms: null,
     selectedSmsIndex: 0,
@@ -17,13 +17,13 @@
     selectedDrawerModel: "phiusiil",
     drawerOpen: false,
     optionsOpen: false,
-    thesisData: null,
+    analysisData: null,
     qrStream: null,
     qrRafId: null,
     charts: {
       shap: null,
-      thesisAccuracy: null,
-      thesisAblation: null,
+      analysisAccuracy: null,
+      analysisAblation: null,
     },
   };
 
@@ -65,13 +65,18 @@
   }
 
   // -------------------------------------------------------------------------
-  // Language (EN / বাংলা) & Theme (Light / Dark)
+  // Language (Default বাংলা | EN) & Theme (Default Light | Dark)
   // -------------------------------------------------------------------------
   function applyLanguage(lang) {
-    STATE.lang = lang === "bn" ? "bn" : "en";
+    STATE.lang = lang === "en" ? "en" : "bn";
     document.documentElement.setAttribute("lang", STATE.lang);
+    document.title =
+      STATE.lang === "bn"
+        ? "PhishGuard XAI — ফিশিং ওয়েবসাইট ও লিংক যাচাই"
+        : "PhishGuard XAI — Safe Link & Phishing Checker";
+
     try {
-      localStorage.setItem("phishguard_lang", STATE.lang);
+      localStorage.setItem("phishguard_lang_v2", STATE.lang);
     } catch {}
 
     document.querySelectorAll(".lang-pill").forEach((btn) => {
@@ -86,21 +91,23 @@
       el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder));
     });
 
-    // Update camera button label according to live state
     const camTxt = $("qr-camera-btn-text");
     if (camTxt) {
       camTxt.textContent = STATE.qrStream ? t("qr_camera_stop") : t("qr_camera_start");
     }
 
-    // Re-render dynamic panels cleanly
     if (STATE.lastSms) renderSmsResults(STATE.lastSms);
     if (STATE.lastScan) renderScanResult(STATE.lastScan);
-    if (STATE.thesisData) renderThesisDashboard(STATE.thesisData);
+    if (STATE.analysisData) renderAnalysisDashboard(STATE.analysisData);
   }
 
   function applyTheme(theme) {
     STATE.theme = theme === "dark" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", STATE.theme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", STATE.theme === "dark" ? "#060A14" : "#EAF0F9");
+    }
     try {
       localStorage.setItem("phishguard_theme_v2", STATE.theme);
     } catch {}
@@ -110,11 +117,11 @@
       lucide.createIcons();
     }
     if (STATE.lastScan) renderShapPanel(STATE.selectedShapModel);
-    if (STATE.thesisData && STATE.activeTab === "thesis") renderThesisCharts(STATE.thesisData);
+    if (STATE.analysisData && STATE.activeTab === "analysis") renderAnalysisCharts(STATE.analysisData);
   }
 
   // -------------------------------------------------------------------------
-  // Navigation & Scanner Mode Switching
+  // Navigation & Mode Switching
   // -------------------------------------------------------------------------
   function switchTab(tab) {
     STATE.activeTab = tab;
@@ -122,13 +129,13 @@
     document.querySelectorAll(".nav-pill").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === tab);
     });
-    ["scanner", "thesis"].forEach((name) => {
+    ["scanner", "analysis"].forEach((name) => {
       const el = $(`tab-${name}`);
       if (el) el.classList.toggle("hidden", name !== tab);
     });
-    if (tab === "thesis") {
-      if (!STATE.thesisData) loadThesisMetrics();
-      else renderThesisCharts(STATE.thesisData);
+    if (tab === "analysis") {
+      if (!STATE.analysisData) loadProjectAnalysis();
+      else renderAnalysisCharts(STATE.analysisData);
     }
   }
 
@@ -219,7 +226,6 @@
       renderSmsResults(data);
 
       if (data.links && data.links.length > 0) {
-        // Select the highest-risk link automatically for immediate SHAP inspection
         let worstIdx = 0;
         data.links.forEach((lk, idx) => {
           if (lk.fused_probability > data.links[worstIdx].fused_probability) worstIdx = idx;
@@ -245,7 +251,7 @@
     const countText =
       count === 0
         ? t("sms_no_links")
-        : `${count} ${count === 1 ? t("sms_link_found_one") : t("sms_links_found")} · ${t("sms_click_hint")}`;
+        : `${count}${STATE.lang === "bn" ? "" : " "}${count === 1 ? t("sms_link_found_one") : t("sms_links_found")} · ${t("sms_click_hint")}`;
     $("sms-summary-meta").textContent = countText;
 
     const pillEl = $("sms-overall-pill");
@@ -261,7 +267,7 @@
     pillEl.className = `status-pill ${pill.cls}`;
     pillEl.textContent = `${pill.label} (${fmtPct(data.max_probability)})`;
 
-    // Safe single-pass inline highlighting using character offsets (no HTML corruption)
+    // Safe single-pass inline span highlighting
     const msgText = String(data.message || "");
     const spans = data.links
       .filter((lk) => Number.isInteger(lk.start) && Number.isInteger(lk.end) && lk.end > lk.start)
@@ -271,7 +277,7 @@
     let outHtml = "";
     let cursor = 0;
     spans.forEach((lk) => {
-      if (lk.start < cursor) return; // guard against overlapping spans
+      if (lk.start < cursor) return;
       outHtml += esc(msgText.slice(cursor, lk.start));
       const tokenText = esc(msgText.slice(lk.start, lk.end));
       const badgeColor = riskColor(lk.fused_probability);
@@ -324,7 +330,6 @@
   function extractUrlFromQrPayload(payload) {
     const trimmed = (payload || "").trim();
     if (!trimmed) return null;
-    // Ignore non-URL QR formats such as Wi-Fi credentials, vCards, or tel/mailto payloads
     if (/^(WIFI:|BEGIN:VCARD|MATMSG:|SMSTO:|TEL:|MAILTO:)/i.test(trimmed)) return null;
     if (/^https?:\/\/\S+/i.test(trimmed)) {
       return trimmed.split(/\s+/)[0].replace(/[.,!?;:'")\]}»।॥]+$/, "");
@@ -449,7 +454,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Verdict, 3-Model Cards, Bilingual SHAP & Drawer Rendering
+  // Verdict, 3-Model Cards, SHAP & Drawer Rendering
   // -------------------------------------------------------------------------
   function renderScanResult(data) {
     $("scanner-empty").classList.add("hidden");
@@ -459,6 +464,9 @@
     const prob = data.fused_probability;
     const color = riskColor(prob);
     const pill = I18N.statusPill(data.risk_level, STATE.lang);
+
+    const accentLine = $("verdict-accent-line");
+    if (accentLine) accentLine.style.backgroundColor = color;
 
     const pillEl = $("verdict-pill");
     pillEl.className = `status-pill ${pill.cls}`;
@@ -495,21 +503,21 @@
     }
 
     const diag = data.live_diagnostics || {};
-    let netTag = isBn ? "অফলাইন নিয়ম" : "Offline Rules";
+    let netTag = isBn ? "দ্রুত লিংক যাচাই" : "Fast Link Check";
     if (diag.live_fetch_enabled) {
-      if (diag.ssl_verified) netTag = isBn ? "HTTPS যাচাইকৃত" : "HTTPS Verified";
-      else if (diag.dns_resolved === false) netTag = isBn ? "হোস্ট পাওয়া যায়নি" : "Host Unreachable";
-      else netTag = isBn ? "অযাচাইকৃত TLS" : "No Valid TLS";
+      if (diag.ssl_verified) netTag = isBn ? "HTTPS লক যাচাইকৃত" : "HTTPS Lock Verified";
+      else if (diag.dns_resolved === false) netTag = isBn ? "সাইট অফলাইন" : "Site Unreachable";
+      else netTag = isBn ? "HTTPS লক অযাচাইকৃত" : "Unverified TLS";
     } else if (data.url.startsWith("https://")) {
-      netTag = isBn ? "HTTPS সংযোগ" : "HTTPS Scheme";
+      netTag = isBn ? "HTTPS সংযোগ" : "HTTPS Link";
     } else {
-      netTag = isBn ? "অনিরাপদ HTTP" : "HTTP (Unencrypted)";
+      netTag = isBn ? "অনিরাপদ HTTP" : "Unencrypted HTTP";
     }
 
     const fusionTxt = I18N.fusionLabel(data.fusion_mode, STATE.lang);
     $("verdict-meta-strip").textContent = isBn
-      ? `ফিউশন: ${fusionTxt} · সময়: ${Math.round(data.latency_ms)} ms · ${netTag}`
-      : `Fusion: ${fusionTxt} · Scan Time: ${Math.round(data.latency_ms)} ms · ${netTag}`;
+      ? `পদ্ধতি: ${fusionTxt} · সময়: ${Math.round(data.latency_ms)} ms · ${netTag}`
+      : `Mode: ${fusionTxt} · Time: ${Math.round(data.latency_ms)} ms · ${netTag}`;
 
     renderModelCards(data);
     renderShapPanel(STATE.selectedShapModel);
@@ -550,14 +558,14 @@
               <span class="status-pill ${pill.cls}">${esc(pill.label)}</span>
             </div>
 
-            <div class="mt-5 space-y-2.5">
+            <div class="mt-4 sm:mt-5 space-y-2.5">
               <div class="text-2xl font-semibold font-mono-num" style="color: ${barColor};">${fmtPct(prob)}</div>
               <div class="progress-track">
                 <div class="progress-fill" style="width: ${Math.max(2, prob * 100).toFixed(1)}%; background-color: ${barColor};"></div>
               </div>
             </div>
 
-            <div class="mt-4 text-xs" style="color: var(--text-muted);">${esc(mSub)}</div>
+            <div class="mt-3.5 text-xs" style="color: var(--text-muted);">${esc(mSub)}</div>
           </div>
         `;
       })
@@ -598,7 +606,7 @@
         const exp = isBn ? item.explanation_bn || item.explanation : item.explanation;
         return `
           <li class="flex items-start gap-2.5 text-[13px] leading-relaxed">
-            <span class="w-1.5 h-1.5 rounded-full mt-2 shrink-0" style="background-color: ${dotColor};"></span>
+            <span class="w-2 h-2 rounded-full mt-2 shrink-0" style="background-color: ${dotColor};"></span>
             <span style="color: var(--text-secondary);">
               <strong class="font-medium" style="color: var(--text-primary);">${esc(lbl)}:</strong>
               ${esc(exp)}
@@ -634,7 +642,7 @@
         responsive: true,
         maintainAspectRatio: false,
         animation: { duration: 280 },
-        layout: { padding: { left: 4, right: 12, top: 4, bottom: 4 } },
+        layout: { padding: { left: 2, right: 10, top: 4, bottom: 4 } },
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -670,7 +678,7 @@
             grid: { display: false },
             ticks: {
               color: cssVar("--chart-label"),
-              font: { family: "Inter, Noto Sans Bengali", size: 12 },
+              font: { family: "Inter, Noto Sans Bengali", size: 11.5 },
               autoSkip: false,
             },
           },
@@ -816,7 +824,7 @@
       : "";
 
     const chartBlock = chartImg
-      ? `<div class="chart-box"><img src="${chartImg}" alt="SHAP Feature Attribution Chart" /></div>`
+      ? `<div class="chart-box"><img src="${chartImg}" alt="SHAP Chart" /></div>`
       : "";
 
     return `<!DOCTYPE html>
@@ -878,15 +886,15 @@
 
     ${noteHtml}
 
-    <h2>3-Model Breakdown</h2>
+    <h2>${isBn ? "৩টি মডেলের আলাদা ফলাফল" : "3-Model Breakdown"}</h2>
     <table>
       <thead>
         <tr>
-          <th>Model</th>
-          <th>Status</th>
-          <th class="num">Risk Score</th>
-          <th class="num">Weight</th>
-          <th class="num">Test Acc</th>
+          <th>${isBn ? "মডেল" : "Model"}</th>
+          <th>${isBn ? "ফলাফল" : "Status"}</th>
+          <th class="num">${isBn ? "ঝুঁকির হার" : "Risk Score"}</th>
+          <th class="num">${isBn ? "গুরুত্ব" : "Weight"}</th>
+          <th class="num">${isBn ? "অ্যাকুরেসি" : "Test Acc"}</th>
         </tr>
       </thead>
       <tbody>${modelRows}</tbody>
@@ -954,28 +962,28 @@
   }
 
   // -------------------------------------------------------------------------
-  // Tab 2: Thesis Analytics & Leakage Audit
+  // Tab 2: Project Analysis & Data Audit
   // -------------------------------------------------------------------------
-  async function loadThesisMetrics() {
+  async function loadProjectAnalysis() {
     try {
       const res = await fetch("/api/thesis-metrics");
-      if (!res.ok) throw new Error("Failed to load thesis metrics");
+      if (!res.ok) throw new Error("Failed to load project analysis metrics");
       const data = await res.json();
-      STATE.thesisData = data;
-      renderThesisDashboard(data);
+      STATE.analysisData = data;
+      renderAnalysisDashboard(data);
     } catch (err) {
       console.error(err);
     }
   }
 
-  function renderThesisDashboard(data) {
+  function renderAnalysisDashboard(data) {
     const isBn = STATE.lang === "bn";
     const featWord = isBn ? "টি ফিচার" : " features";
 
-    $("thesis-dataset-cards").innerHTML = data.datasets
+    $("analysis-dataset-cards").innerHTML = data.datasets
       .map(
         (d) => `
-        <div class="glass-card p-6 space-y-4">
+        <div class="glass-card p-5 sm:p-6 space-y-4">
           <div class="flex items-start justify-between gap-2">
             <div>
               <h3 class="text-sm font-semibold">${esc(isBn ? d.name_bn || d.name : d.name)}</h3>
@@ -986,11 +994,11 @@
 
           <div class="grid grid-cols-2 gap-3">
             <div class="glass-inset p-3">
-              <div class="text-[11px]" style="color: var(--text-muted);">${esc(t("thesis_acc_lbl"))}</div>
+              <div class="text-[11px]" style="color: var(--text-muted);">${esc(t("analysis_acc_lbl"))}</div>
               <div class="text-lg font-semibold font-mono-num mt-0.5">${d.test_accuracy.toFixed(2)}%</div>
             </div>
             <div class="glass-inset p-3">
-              <div class="text-[11px]" style="color: var(--text-muted);">${esc(t("thesis_f1_lbl"))}</div>
+              <div class="text-[11px]" style="color: var(--text-muted);">${esc(t("analysis_f1_lbl"))}</div>
               <div class="text-lg font-semibold font-mono-num mt-0.5" style="color: var(--safe);">${d.test_f1.toFixed(2)}%</div>
             </div>
           </div>
@@ -1003,13 +1011,13 @@
 
     const audit = data.phiusiil_leakage_audit;
     const sim = audit.similarity_index_100;
-    const legitLeakLbl = isBn ? "নিরাপদ URL (URLSimilarityIndex == 100)" : "Legitimate (URLSimilarityIndex == 100)";
-    const phishLeakLbl = isBn ? "ফিশিং URL (URLSimilarityIndex == 100)" : "Phishing (URLSimilarityIndex == 100)";
+    const legitLeakLbl = isBn ? "নিরাপদ লিংক (URLSimilarityIndex == 100)" : "Safe Links (URLSimilarityIndex == 100)";
+    const phishLeakLbl = isBn ? "ফিশিং লিংক (URLSimilarityIndex == 100)" : "Phishing Links (URLSimilarityIndex == 100)";
     $("leakage-panel").innerHTML = `
       <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">${esc(isBn ? audit.summary_bn || audit.summary : audit.summary)}</p>
       <div class="space-y-3 pt-1">
         <div class="space-y-1.5">
-          <div class="flex items-center justify-between text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-1 text-xs">
             <span>${esc(legitLeakLbl)}</span>
             <span class="font-mono-num font-medium" style="color: var(--safe);">${sim.legitimate_exact_100.toLocaleString()} / ${sim.legitimate_total.toLocaleString()} (100%)</span>
           </div>
@@ -1018,7 +1026,7 @@
           </div>
         </div>
         <div class="space-y-1.5">
-          <div class="flex items-center justify-between text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-1 text-xs">
             <span>${esc(phishLeakLbl)}</span>
             <span class="font-mono-num font-medium" style="color: var(--phish);">${sim.phishing_exact_100.toLocaleString()} / ${sim.phishing_total.toLocaleString()} (${sim.phishing_pct.toFixed(2)}%)</span>
           </div>
@@ -1089,54 +1097,54 @@
       .join("");
 
     const xai = data.xai_comparison;
-    const d1Lbl = isBn ? "Mendeley শীর্ষ ফিশিং ফিচার" : "Mendeley Top Drivers";
-    const d2Lbl = isBn ? "UCI Hybrid শীর্ষ ফিশিং ফিচার" : "UCI Hybrid Top Drivers";
-    const d3Lbl = isBn ? "PhiUSIIL URL শীর্ষ ফিশিং ফিচার" : "PhiUSIIL URL Top Drivers";
+    const d1Lbl = isBn ? "Mendeley প্রধান ফিচার" : "Mendeley Top Signals";
+    const d2Lbl = isBn ? "UCI Hybrid প্রধান ফিচার" : "UCI Hybrid Top Signals";
+    const d3Lbl = isBn ? "PhiUSIIL প্রধান ফিচার" : "PhiUSIIL Top Signals";
     $("xai-insight-card").innerHTML = `
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <h2 class="text-base font-semibold">${esc(isBn ? xai.title_bn || xai.title : xai.title)}</h2>
-        <span class="status-pill status-safe">${esc(t("thesis_xai_pill"))}</span>
+        <span class="status-pill status-safe">${esc(t("analysis_xai_pill"))}</span>
       </div>
       <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">${esc(isBn ? xai.summary_bn || xai.summary : xai.summary)}</p>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
         <div class="glass-inset p-3.5 space-y-1.5">
           <div class="text-xs font-medium">${esc(d1Lbl)}</div>
-          <div class="text-xs font-mono-num" style="color: var(--text-secondary);">${xai.top_indicators.mendeley.join(", ")}</div>
+          <div class="text-xs font-mono-num break-words" style="color: var(--text-secondary);">${xai.top_indicators.mendeley.join(", ")}</div>
         </div>
         <div class="glass-inset p-3.5 space-y-1.5">
           <div class="text-xs font-medium">${esc(d2Lbl)}</div>
-          <div class="text-xs font-mono-num" style="color: var(--text-secondary);">${xai.top_indicators.uci.join(", ")}</div>
+          <div class="text-xs font-mono-num break-words" style="color: var(--text-secondary);">${xai.top_indicators.uci.join(", ")}</div>
         </div>
         <div class="glass-inset p-3.5 space-y-1.5">
           <div class="text-xs font-medium">${esc(d3Lbl)}</div>
-          <div class="text-xs font-mono-num" style="color: var(--text-secondary);">${xai.top_indicators.phiusiil.join(", ")}</div>
+          <div class="text-xs font-mono-num break-words" style="color: var(--text-secondary);">${xai.top_indicators.phiusiil.join(", ")}</div>
         </div>
       </div>
     `;
 
-    renderThesisCharts(data);
+    renderAnalysisCharts(data);
   }
 
-  function renderThesisCharts(data) {
+  function renderAnalysisCharts(data) {
     const gridColor = cssVar("--chart-grid");
     const tickColor = cssVar("--chart-tick");
     const labelColor = cssVar("--chart-label");
 
-    const accCtx = $("thesis-accuracy-chart").getContext("2d");
-    if (STATE.charts.thesisAccuracy) STATE.charts.thesisAccuracy.destroy();
-    STATE.charts.thesisAccuracy = new Chart(accCtx, {
+    const accCtx = $("analysis-accuracy-chart").getContext("2d");
+    if (STATE.charts.analysisAccuracy) STATE.charts.analysisAccuracy.destroy();
+    STATE.charts.analysisAccuracy = new Chart(accCtx, {
       type: "bar",
       data: {
         labels: data.datasets.map((d) => d.short_name),
         datasets: [
           {
-            label: t("thesis_acc_lbl"),
+            label: t("analysis_acc_lbl"),
             data: data.datasets.map((d) => d.test_accuracy),
             backgroundColor: "rgba(148, 163, 184, 0.72)",
             borderRadius: 6,
           },
           {
-            label: t("thesis_f1_lbl"),
+            label: t("analysis_f1_lbl"),
             data: data.datasets.map((d) => d.test_f1),
             backgroundColor: "rgba(16, 185, 129, 0.85)",
             borderRadius: 6,
@@ -1156,15 +1164,15 @@
             grid: { color: gridColor },
             ticks: { color: tickColor, font: { family: "JetBrains Mono", size: 11 }, callback: (v) => `${v}%` },
           },
-          x: { grid: { display: false }, ticks: { color: labelColor, font: { family: "Inter", size: 12 } } },
+          x: { grid: { display: false }, ticks: { color: labelColor, font: { family: "Inter", size: 11.5 } } },
         },
       },
     });
 
-    const ablCtx = $("thesis-ablation-chart").getContext("2d");
-    if (STATE.charts.thesisAblation) STATE.charts.thesisAblation.destroy();
+    const ablCtx = $("analysis-ablation-chart").getContext("2d");
+    if (STATE.charts.analysisAblation) STATE.charts.analysisAblation.destroy();
     const scenarios = data.phiusiil_leakage_audit.ablation_scenarios;
-    STATE.charts.thesisAblation = new Chart(ablCtx, {
+    STATE.charts.analysisAblation = new Chart(ablCtx, {
       type: "bar",
       data: {
         labels: scenarios.map((s) => `${s.scenario} (${s.features_used}f)`),
@@ -1177,7 +1185,7 @@
               "rgba(16, 185, 129, 0.88)",
             ],
             borderRadius: 6,
-            barThickness: 34,
+            barThickness: 32,
           },
         ],
       },
@@ -1195,21 +1203,21 @@
             grid: { color: gridColor },
             ticks: { color: tickColor, font: { family: "JetBrains Mono", size: 11 }, callback: (v) => `${v.toFixed(2)}%` },
           },
-          x: { grid: { display: false }, ticks: { color: labelColor, font: { family: "Inter", size: 12 } } },
+          x: { grid: { display: false }, ticks: { color: labelColor, font: { family: "Inter", size: 11.5 } } },
         },
       },
     });
   }
 
   // -------------------------------------------------------------------------
-  // Init
+  // Init (Default: Light Mode + বাংলা)
   // -------------------------------------------------------------------------
   function init() {
     let savedTheme = "light";
-    let savedLang = "en";
+    let savedLang = "bn";
     try {
       savedTheme = localStorage.getItem("phishguard_theme_v2") || "light";
-      savedLang = localStorage.getItem("phishguard_lang") || "en";
+      savedLang = localStorage.getItem("phishguard_lang_v2") || "bn";
     } catch {}
     applyTheme(savedTheme);
     applyLanguage(savedLang);
@@ -1278,7 +1286,7 @@
       if (msg) runSmsScan(msg);
     });
 
-    // QR image dropzone & camera
+    // QR dropzone & camera
     const qrDz = $("qr-dropzone");
     const qrInput = $("qr-file-input");
     qrDz.addEventListener("click", () => qrInput.click());
