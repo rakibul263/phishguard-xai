@@ -120,18 +120,6 @@
       cursor: pointer;
     }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .api-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(15, 23, 42, 0.08); }
-    .api-input {
-      width: 100%;
-      margin-top: 4px;
-      padding: 6px 9px;
-      border-radius: 8px;
-      border: 1px solid rgba(15, 23, 42, 0.14);
-      background: rgba(255, 255, 255, 0.9);
-      font-size: 11px;
-      color: #0F172A;
-      outline: none;
-    }
     .muted { font-size: 11.5px; color: #64748B; text-align: center; padding: 10px 4px; }
     .hidden { display: none; }
   </style>
@@ -151,13 +139,13 @@
 
   <!-- Verdict Card -->
   <div class="card" id="verdict-card">
-    <div id="loading-state" class="muted">Analyzing current tab...</div>
+    <div id="loading-state" class="muted">বর্তমান পেজ যাচাই করা হচ্ছে...</div>
 
     <div id="result-state" class="hidden">
       <div class="verdict-row">
         <div>
-          <span id="verdict-pill" class="pill pill-safe">SAFE</span>
-          <div id="consensus-text" style="font-size:11.5px; color:#475569; margin-top:4px;">3/3 Models Safe</div>
+          <span id="verdict-pill" class="pill pill-safe">নিরাপদ</span>
+          <div id="consensus-text" style="font-size:11.5px; color:#475569; margin-top:4px;">৩/৩ মডেল নিরাপদ</div>
         </div>
         <div id="risk-score" class="score mono">0.0%</div>
       </div>
@@ -168,25 +156,20 @@
     </div>
   </div>
 
-  <!-- Top 3 SHAP Drivers -->
+  <!-- Top 3 AI Drivers -->
   <div class="card hidden" id="shap-card">
-    <div class="section-title" id="shap-title">Top 3 SHAP Drivers</div>
+    <div class="section-title" id="shap-title">শীর্ষ ৩টি AI কারণ</div>
     <ul id="shap-list"></ul>
   </div>
 
-  <!-- Auto-Scan Controls & API Endpoint -->
+  <!-- Auto-Scan Controls -->
   <div class="card" style="margin-bottom:0;">
     <div class="controls">
       <label class="toggle-label">
         <input type="checkbox" id="autoscan-toggle" checked />
-        <span id="autoscan-label">Auto-Scan Pages</span>
+        <span id="autoscan-label">অটো-স্ক্যান চালু</span>
       </label>
-      <button type="button" class="btn" id="rescan-btn">Re-scan</button>
-    </div>
-
-    <div class="api-row">
-      <label for="api-url-input" class="section-title" id="api-label" style="display:block; margin-bottom:2px;">Backend API URL</label>
-      <input type="text" id="api-url-input" class="api-input mono" placeholder="http://127.0.0.1:8000" />
+      <button type="button" class="btn" id="rescan-btn">আবার স্ক্যান</button>
     </div>
   </div>
 

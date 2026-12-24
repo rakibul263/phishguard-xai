@@ -1,7 +1,8 @@
 /* PhishGuard XAI — Manifest V3 Background Service Worker */
 
+const API_BASE_URL = "https://emptystack-phishguard-xai.hf.space";
+
 const DEFAULT_SETTINGS = {
-  apiBaseUrl: "http://127.0.0.1:8000",
   autoScanEnabled: true,
   lang: "bn",
 };
@@ -13,7 +14,6 @@ const tabVerdicts = new Map();  // tabId -> { url, data, ts }
 async function getSettings() {
   const stored = await chrome.storage.local.get(DEFAULT_SETTINGS);
   return {
-    apiBaseUrl: (stored.apiBaseUrl || DEFAULT_SETTINGS.apiBaseUrl).replace(/\/+$/, ""),
     autoScanEnabled: stored.autoScanEnabled !== false,
     lang: stored.lang === "en" ? "en" : "bn",
   };
@@ -101,8 +101,7 @@ async function analyzeWithCache(url, forceRefresh = false) {
     }
   }
 
-  const settings = await getSettings();
-  const endpoint = `${settings.apiBaseUrl}/api/analyze`;
+  const endpoint = `${API_BASE_URL}/api/analyze`;
 
   const res = await fetch(endpoint, {
     method: "POST",

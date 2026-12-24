@@ -8,11 +8,10 @@
       loading: "Analyzing current tab...",
       skipped: "System or local page — protection not needed here.",
       paused: "Auto-scanning is paused. Toggle below or click Re-scan.",
-      offline: "Cannot reach PhishGuard backend. Check API URL or start uvicorn.",
-      shapTitle: "Top 3 SHAP Drivers",
+      offline: "Unable to connect right now. Please try again in a moment.",
+      shapTitle: "Top 3 AI Reasons",
       autoscan: "Auto-Scan Pages",
       rescan: "Re-scan",
-      apiLabel: "Backend API URL",
       safe: "SAFE",
       suspicious: "SUSPICIOUS",
       phishing: "HIGH RISK PHISHING",
@@ -21,14 +20,13 @@
       loading: "বর্তমান পেজ যাচাই করা হচ্ছে...",
       skipped: "লোকাল বা ব্রাউজার সিস্টেম পেজ — স্ক্যানের প্রয়োজন নেই।",
       paused: "অটো-স্ক্যান বন্ধ আছে। চালু করুন অথবা আবার স্ক্যান চাপুন।",
-      offline: "PhishGuard সার্ভারে সংযোগ করা যাচ্ছে না। API URL বা সার্ভার চেক করুন।",
-      shapTitle: "শীর্ষ ৩টি SHAP কারণ",
+      offline: "এখন সংযোগ করা যাচ্ছে না। একটু পর আবার চেষ্টা করুন।",
+      shapTitle: "শীর্ষ ৩টি AI কারণ",
       autoscan: "অটো-স্ক্যান চালু",
       rescan: "আবার স্ক্যান",
-      apiLabel: "ব্যাকএন্ড API URL",
       safe: "নিরাপদ",
       suspicious: "সন্দেহজনক",
-      phishing: "উচ্চ ঝুঁকিপূর্ণ ফিশিং",
+      phishing: "বিপজ্জনক ফিশিং",
     },
   };
 
@@ -47,11 +45,10 @@
   }
 
   function applyStaticCopy() {
-    const c = COPY[currentLang] || COPY.en;
+    const c = COPY[currentLang] || COPY.bn;
     $("shap-title").textContent = c.shapTitle;
     $("autoscan-label").textContent = c.autoscan;
     $("rescan-btn").textContent = c.rescan;
-    $("api-label").textContent = c.apiLabel;
     document.querySelectorAll(".lang-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.lang === currentLang);
     });
@@ -84,7 +81,7 @@
       return;
     }
     if (!resp.ok || !resp.data) {
-      showMessage(`${c.offline}${resp.error ? ` (${resp.error})` : ""}`);
+      showMessage(c.offline);
       return;
     }
 
@@ -165,8 +162,8 @@
         url: activeTab.url,
       });
       renderResponse(resp);
-    } catch (err) {
-      showMessage(`${c.offline} (${err.message})`);
+    } catch {
+      showMessage(c.offline);
     } finally {
       $("rescan-btn").disabled = false;
     }
@@ -174,14 +171,12 @@
 
   async function init() {
     const stored = await chrome.storage.local.get({
-      apiBaseUrl: "http://127.0.0.1:8000",
       autoScanEnabled: true,
       lang: "bn",
     });
 
     currentLang = stored.lang === "en" ? "en" : "bn";
     $("autoscan-toggle").checked = stored.autoScanEnabled !== false;
-    $("api-url-input").value = stored.apiBaseUrl || "http://127.0.0.1:8000";
     applyStaticCopy();
 
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -204,15 +199,6 @@
         chrome.runtime.sendMessage({ type: "SETTINGS_UPDATED", tabId: activeTab.id });
         if (e.target.checked) loadCurrentTab(false);
       }
-    });
-
-    $("api-url-input").addEventListener("change", async (e) => {
-      let cleaned = (e.target.value || "").trim().replace(/\/+$/, "");
-      if (!/^https?:\/\/.+/.test(cleaned)) {
-        cleaned = "http://127.0.0.1:8000";
-      }
-      e.target.value = cleaned;
-      await chrome.storage.local.set({ apiBaseUrl: cleaned });
     });
 
     $("rescan-btn").addEventListener("click", () => loadCurrentTab(true));
