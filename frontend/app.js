@@ -1,17 +1,25 @@
-/* PhishGuard XAI — Liquid Glass Controller (2-Tab Clean Console) */
+/* PhishGuard XAI — Liquid Glass Bilingual Controller (URL + SMS + QR + SHAP) */
 
 (() => {
   "use strict";
 
+  const I18N = window.PhishGuardI18n;
+
   const STATE = {
     theme: "light",
+    lang: "en",
     activeTab: "scanner",
+    scanMode: "url", // "url" | "sms" | "qr"
     lastScan: null,
+    lastSms: null,
+    selectedSmsIndex: 0,
     selectedShapModel: "phiusiil",
     selectedDrawerModel: "phiusiil",
     drawerOpen: false,
     optionsOpen: false,
     thesisData: null,
+    qrStream: null,
+    qrRafId: null,
     charts: {
       shap: null,
       thesisAccuracy: null,
@@ -20,6 +28,7 @@
   };
 
   const $ = (id) => document.getElementById(id);
+  const t = (key) => I18N.t(key, STATE.lang);
 
   function esc(str) {
     return String(str ?? "")
@@ -40,27 +49,55 @@
     return "#10B981";
   }
 
-  function statusPillMeta(riskLevel) {
-    if (riskLevel === "Safe" || riskLevel === "Legitimate") {
-      return { cls: "status-safe", label: riskLevel === "Legitimate" ? "Legitimate" : "SAFE" };
-    }
-    if (riskLevel === "Suspicious") {
-      return { cls: "status-suspicious", label: "SUSPICIOUS" };
-    }
-    if (riskLevel === "High Risk Phishing" || riskLevel === "Phishing") {
-      return { cls: "status-phish", label: riskLevel === "Phishing" ? "Phishing" : "PHISHING" };
-    }
-    return { cls: "status-neutral", label: riskLevel || "Unknown" };
-  }
-
   function fmtPct(prob) {
     if (prob === null || prob === undefined || Number.isNaN(prob)) return "—";
     return `${(prob * 100).toFixed(1)}%`;
   }
 
+  function showError(msg) {
+    const el = $("scan-error");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function clearError() {
+    $("scan-error").classList.add("hidden");
+  }
+
   // -------------------------------------------------------------------------
-  // Theme Toggle (Dark / Light Liquid Glass)
+  // Language (EN / বাংলা) & Theme (Light / Dark)
   // -------------------------------------------------------------------------
+  function applyLanguage(lang) {
+    STATE.lang = lang === "bn" ? "bn" : "en";
+    document.documentElement.setAttribute("lang", STATE.lang);
+    try {
+      localStorage.setItem("phishguard_lang", STATE.lang);
+    } catch {}
+
+    document.querySelectorAll(".lang-pill").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.lang === STATE.lang);
+    });
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder));
+    });
+
+    // Update camera button label according to live state
+    const camTxt = $("qr-camera-btn-text");
+    if (camTxt) {
+      camTxt.textContent = STATE.qrStream ? t("qr_camera_stop") : t("qr_camera_start");
+    }
+
+    // Re-render dynamic panels cleanly
+    if (STATE.lastSms) renderSmsResults(STATE.lastSms);
+    if (STATE.lastScan) renderScanResult(STATE.lastScan);
+    if (STATE.thesisData) renderThesisDashboard(STATE.thesisData);
+  }
+
   function applyTheme(theme) {
     STATE.theme = theme === "dark" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", STATE.theme);
@@ -77,10 +114,11 @@
   }
 
   // -------------------------------------------------------------------------
-  // Tab Navigation (URL Scanner | Thesis Analytics)
+  // Navigation & Scanner Mode Switching
   // -------------------------------------------------------------------------
   function switchTab(tab) {
     STATE.activeTab = tab;
+    if (tab !== "scanner") stopQrCamera();
     document.querySelectorAll(".nav-pill").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === tab);
     });
@@ -89,17 +127,24 @@
       if (el) el.classList.toggle("hidden", name !== tab);
     });
     if (tab === "thesis") {
-      if (!STATE.thesisData) {
-        loadThesisMetrics();
-      } else {
-        renderThesisCharts(STATE.thesisData);
-      }
+      if (!STATE.thesisData) loadThesisMetrics();
+      else renderThesisCharts(STATE.thesisData);
     }
   }
 
-  // -------------------------------------------------------------------------
-  // Scan Options Popover & Switch
-  // -------------------------------------------------------------------------
+  function switchScanMode(mode) {
+    STATE.scanMode = mode;
+    if (mode !== "qr") stopQrCamera();
+    clearError();
+    document.querySelectorAll("#scan-mode-tabs .segmented-tab").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.scanMode === mode);
+    });
+    ["url", "sms", "qr"].forEach((m) => {
+      const panel = $(`mode-panel-${m}`);
+      if (panel) panel.classList.toggle("hidden", m !== mode);
+    });
+  }
+
   function setOptionsOpen(open) {
     STATE.optionsOpen = open;
     $("options-popover").classList.toggle("hidden", !open);
@@ -114,17 +159,16 @@
   }
 
   // -------------------------------------------------------------------------
-  // Live URL Scanner
+  // URL Scan
   // -------------------------------------------------------------------------
-  async function runSingleScan(url) {
-    const errBox = $("scan-error");
-    errBox.classList.add("hidden");
+  async function runSingleScan(url, opts = {}) {
+    clearError();
     setOptionsOpen(false);
 
     const btn = $("scan-btn");
     const btnText = $("scan-btn-text");
     btn.disabled = true;
-    btnText.innerHTML = '<span class="spinner"></span><span>Scanning</span>';
+    btnText.innerHTML = `<span class="spinner"></span><span>${esc(t("scanning_btn"))}</span>`;
 
     try {
       const res = await fetch("/api/analyze", {
@@ -133,7 +177,7 @@
         body: JSON.stringify({
           url: url.trim(),
           fusion_mode: $("fusion-mode").value,
-          live_fetch: $("live-fetch-checkbox").checked,
+          live_fetch: opts.live_fetch !== undefined ? opts.live_fetch : $("live-fetch-checkbox").checked,
         }),
       });
       const data = await res.json();
@@ -141,34 +185,289 @@
       STATE.lastScan = data;
       renderScanResult(data);
     } catch (err) {
-      errBox.textContent = err.message || "Could not analyze URL.";
-      errBox.classList.remove("hidden");
+      showError(err.message || "Could not analyze URL.");
     } finally {
       btn.disabled = false;
-      btnText.textContent = "Scan URL";
+      btnText.textContent = t("scan_btn");
     }
   }
 
+  // -------------------------------------------------------------------------
+  // SMS Link Scanner
+  // -------------------------------------------------------------------------
+  async function runSmsScan(message) {
+    clearError();
+    const btn = $("sms-scan-btn");
+    const txt = $("sms-scan-btn-text");
+    btn.disabled = true;
+    txt.innerHTML = `<span class="spinner"></span><span>${esc(t("sms_scanning_btn"))}</span>`;
+
+    try {
+      const res = await fetch("/api/analyze-sms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: message.trim(),
+          fusion_mode: $("fusion-mode").value,
+          live_fetch: false,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `SMS scan failed (HTTP ${res.status})`);
+      STATE.lastSms = data;
+      STATE.selectedSmsIndex = 0;
+      renderSmsResults(data);
+
+      if (data.links && data.links.length > 0) {
+        // Select the highest-risk link automatically for immediate SHAP inspection
+        let worstIdx = 0;
+        data.links.forEach((lk, idx) => {
+          if (lk.fused_probability > data.links[worstIdx].fused_probability) worstIdx = idx;
+        });
+        STATE.selectedSmsIndex = worstIdx;
+        renderSmsResults(data);
+        STATE.lastScan = data.links[worstIdx].analysis;
+        renderScanResult(STATE.lastScan);
+      }
+    } catch (err) {
+      showError(err.message || "Could not scan SMS message.");
+    } finally {
+      btn.disabled = false;
+      txt.textContent = t("sms_scan_btn");
+    }
+  }
+
+  function renderSmsResults(data) {
+    const card = $("sms-results-card");
+    card.classList.remove("hidden");
+
+    const count = data.links_found || 0;
+    const countText =
+      count === 0
+        ? t("sms_no_links")
+        : `${count} ${count === 1 ? t("sms_link_found_one") : t("sms_links_found")} · ${t("sms_click_hint")}`;
+    $("sms-summary-meta").textContent = countText;
+
+    const pillEl = $("sms-overall-pill");
+    if (count === 0) {
+      pillEl.className = "status-pill status-neutral";
+      pillEl.textContent = STATE.lang === "bn" ? data.overall_risk_level_bn : data.overall_risk_level;
+      $("sms-highlighted-preview").textContent = data.message;
+      $("sms-links-list").innerHTML = "";
+      return;
+    }
+
+    const pill = I18N.statusPill(data.overall_risk_level, STATE.lang);
+    pillEl.className = `status-pill ${pill.cls}`;
+    pillEl.textContent = `${pill.label} (${fmtPct(data.max_probability)})`;
+
+    // Safe single-pass inline highlighting using character offsets (no HTML corruption)
+    const msgText = String(data.message || "");
+    const spans = data.links
+      .filter((lk) => Number.isInteger(lk.start) && Number.isInteger(lk.end) && lk.end > lk.start)
+      .slice()
+      .sort((a, b) => a.start - b.start);
+
+    let outHtml = "";
+    let cursor = 0;
+    spans.forEach((lk) => {
+      if (lk.start < cursor) return; // guard against overlapping spans
+      outHtml += esc(msgText.slice(cursor, lk.start));
+      const tokenText = esc(msgText.slice(lk.start, lk.end));
+      const badgeColor = riskColor(lk.fused_probability);
+      outHtml += `<span class="font-mono-num px-1.5 py-0.5 rounded" style="background:${badgeColor}20; color:${badgeColor}; border:1px solid ${badgeColor}44;">${tokenText}</span>`;
+      cursor = lk.end;
+    });
+    outHtml += esc(msgText.slice(cursor));
+    $("sms-highlighted-preview").innerHTML = outHtml;
+
+    $("sms-links-list").innerHTML = data.links
+      .map((lk, idx) => {
+        const p = I18N.statusPill(lk.risk_level, STATE.lang);
+        const col = riskColor(lk.fused_probability);
+        const selectedCls = idx === STATE.selectedSmsIndex ? "selected-link" : "";
+        const shortenerTag = lk.is_shortener
+          ? `<span class="status-pill status-suspicious">${esc(t("sms_shortener_tag"))}</span>`
+          : "";
+        return `
+          <button type="button" class="sms-link-chip ${selectedCls}" data-sms-idx="${idx}">
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="font-mono-num text-xs font-medium truncate" style="color: var(--text-primary);">${esc(lk.normalized_url)}</div>
+              <div class="text-[11px]" style="color: var(--text-muted);">
+                ${esc(STATE.lang === "bn" ? lk.consensus_label_bn : lk.consensus_label)}
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${shortenerTag}
+              <span class="font-mono-num text-xs font-semibold" style="color:${col};">${fmtPct(lk.fused_probability)}</span>
+              <span class="status-pill ${p.cls}">${esc(p.label)}</span>
+            </div>
+          </button>
+        `;
+      })
+      .join("");
+
+    $("sms-links-list").querySelectorAll(".sms-link-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.smsIdx);
+        STATE.selectedSmsIndex = idx;
+        renderSmsResults(STATE.lastSms);
+        STATE.lastScan = STATE.lastSms.links[idx].analysis;
+        renderScanResult(STATE.lastScan);
+      });
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // QR Code Scanner (Upload Image + Live Camera via jsQR — NEVER auto-opens)
+  // -------------------------------------------------------------------------
+  function extractUrlFromQrPayload(payload) {
+    const trimmed = (payload || "").trim();
+    if (!trimmed) return null;
+    // Ignore non-URL QR formats such as Wi-Fi credentials, vCards, or tel/mailto payloads
+    if (/^(WIFI:|BEGIN:VCARD|MATMSG:|SMSTO:|TEL:|MAILTO:)/i.test(trimmed)) return null;
+    if (/^https?:\/\/\S+/i.test(trimmed)) {
+      return trimmed.split(/\s+/)[0].replace(/[.,!?;:'")\]}»।॥]+$/, "");
+    }
+    const match = trimmed.match(
+      /(https?:\/\/[^\s<>\"'\)\]]+|www\.(?:[a-zA-Z0-9\-]+\.)+[a-zA-Z]{2,12}(?:\/[^\s<>\"'\)\]]*)?|\b\d{1,3}(?:\.\d{1,3}){3}(?::\d{2,5})?(?:\/[^\s<>\"'\)\]]*)?|\b(?:[a-zA-Z0-9\-]+\.)+[a-zA-Z]{2,12}(?::\d{2,5})?(?:\/[^\s<>\"'\)\]]*)?)/i
+    );
+    return match ? match[0].replace(/[.,!?;:'")\]}»।॥]+$/, "") : null;
+  }
+
+  function handleDecodedQr(rawText) {
+    stopQrCamera();
+    clearError();
+    $("qr-decoded-box").classList.remove("hidden");
+    $("qr-decoded-text").textContent = rawText;
+
+    const extractedUrl = extractUrlFromQrPayload(rawText);
+    const noteEl = $("qr-decoded-note");
+    if (extractedUrl) {
+      noteEl.classList.add("hidden");
+      $("url-input").value = extractedUrl;
+      runSingleScan(extractedUrl);
+    } else {
+      noteEl.textContent = t("qr_no_url_note");
+      noteEl.classList.remove("hidden");
+    }
+  }
+
+  function decodeQrImageFile(file) {
+    clearError();
+    if (typeof window.jsQR !== "function") {
+      showError("QR decoder library (jsQR) failed to load.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = $("qr-canvas");
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        const maxDim = 1200;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = window.jsQR(imgData.data, imgData.width, imgData.height, {
+          inversionAttempts: "attemptBoth",
+        });
+        if (code && code.data) {
+          handleDecodedQr(code.data);
+        } else {
+          showError(t("qr_not_found"));
+        }
+      };
+      img.onerror = () => showError(t("qr_not_found"));
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function toggleQrCamera() {
+    if (STATE.qrStream) {
+      stopQrCamera();
+      return;
+    }
+    clearError();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showError(t("qr_camera_denied"));
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
+      STATE.qrStream = stream;
+      const video = $("qr-video");
+      video.srcObject = stream;
+      await video.play();
+      $("qr-camera-wrap").classList.remove("hidden");
+      $("qr-camera-btn-text").textContent = t("qr_camera_stop");
+      scanQrCameraLoop();
+    } catch {
+      showError(t("qr_camera_denied"));
+    }
+  }
+
+  function scanQrCameraLoop() {
+    if (!STATE.qrStream) return;
+    const video = $("qr-video");
+    const canvas = $("qr-canvas");
+    if (video.readyState === video.HAVE_ENOUGH_DATA && typeof window.jsQR === "function") {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = window.jsQR(imgData.data, imgData.width, imgData.height, {
+        inversionAttempts: "dontInvert",
+      });
+      if (code && code.data) {
+        handleDecodedQr(code.data);
+        return;
+      }
+    }
+    STATE.qrRafId = requestAnimationFrame(scanQrCameraLoop);
+  }
+
+  function stopQrCamera() {
+    if (STATE.qrRafId) {
+      cancelAnimationFrame(STATE.qrRafId);
+      STATE.qrRafId = null;
+    }
+    if (STATE.qrStream) {
+      STATE.qrStream.getTracks().forEach((tr) => tr.stop());
+      STATE.qrStream = null;
+    }
+    const wrap = $("qr-camera-wrap");
+    if (wrap) wrap.classList.add("hidden");
+    const txt = $("qr-camera-btn-text");
+    if (txt) txt.textContent = t("qr_camera_start");
+  }
+
+  // -------------------------------------------------------------------------
+  // Verdict, 3-Model Cards, Bilingual SHAP & Drawer Rendering
+  // -------------------------------------------------------------------------
   function renderScanResult(data) {
     $("scanner-empty").classList.add("hidden");
     $("scanner-results").classList.remove("hidden");
 
+    const isBn = STATE.lang === "bn";
     const prob = data.fused_probability;
     const color = riskColor(prob);
-    const pill = statusPillMeta(data.risk_level);
+    const pill = I18N.statusPill(data.risk_level, STATE.lang);
 
-    // Layer 2: Primary Verdict Card
     const pillEl = $("verdict-pill");
     pillEl.className = `status-pill ${pill.cls}`;
     pillEl.textContent = pill.label;
 
-    const titleMap = {
-      Safe: "Legitimate Website",
-      Suspicious: "Suspicious URL",
-      "High Risk Phishing": "High Risk Phishing",
-    };
-    $("verdict-title").textContent = titleMap[data.risk_level] || data.risk_level;
-    $("verdict-summary").textContent = data.verdict_summary || "";
+    $("verdict-title").textContent = I18N.verdictTitle(data.risk_level, STATE.lang);
+    $("verdict-summary").textContent = isBn
+      ? data.verdict_summary_bn || data.verdict_summary || ""
+      : data.verdict_summary || "";
     $("verdict-url").textContent = data.url;
 
     const arcLen = 232.48;
@@ -181,37 +480,36 @@
     const scoreEl = $("verdict-score");
     scoreEl.textContent = fmtPct(prob);
     scoreEl.style.color = color;
-    $("verdict-consensus").textContent = data.consensus_label;
+    $("verdict-consensus").textContent = isBn
+      ? data.consensus_label_bn || data.consensus_label
+      : data.consensus_label;
 
-    // Optional calm glass disagreement banner
     const banner = $("disagreement-banner");
     const note = data.disagreement_note;
     if (note) {
-      $("disagreement-title").textContent = note.title;
-      $("disagreement-message").textContent = note.message;
+      $("disagreement-title").textContent = isBn ? note.title_bn || note.title : note.title;
+      $("disagreement-message").textContent = isBn ? note.message_bn || note.message : note.message;
       banner.classList.remove("hidden");
     } else {
       banner.classList.add("hidden");
     }
 
-    // Muted footer strip
-    const modeLabelMap = {
-      consensus: "Consensus-Aware",
-      weighted: "Accuracy-Weighted",
-      average: "Equal-Weight",
-    };
     const diag = data.live_diagnostics || {};
-    let netTag = "Offline Rules";
+    let netTag = isBn ? "অফলাইন নিয়ম" : "Offline Rules";
     if (diag.live_fetch_enabled) {
-      if (diag.ssl_verified) netTag = "HTTPS Verified";
-      else if (diag.dns_resolved === false) netTag = "Host Unreachable";
-      else netTag = "No Valid TLS";
+      if (diag.ssl_verified) netTag = isBn ? "HTTPS যাচাইকৃত" : "HTTPS Verified";
+      else if (diag.dns_resolved === false) netTag = isBn ? "হোস্ট পাওয়া যায়নি" : "Host Unreachable";
+      else netTag = isBn ? "অযাচাইকৃত TLS" : "No Valid TLS";
     } else if (data.url.startsWith("https://")) {
-      netTag = "HTTPS Scheme";
+      netTag = isBn ? "HTTPS সংযোগ" : "HTTPS Scheme";
     } else {
-      netTag = "HTTP (Unencrypted)";
+      netTag = isBn ? "অনিরাপদ HTTP" : "HTTP (Unencrypted)";
     }
-    $("verdict-meta-strip").textContent = `Fusion: ${modeLabelMap[data.fusion_mode] || data.fusion_mode} · Scan Time: ${Math.round(data.latency_ms)} ms · ${netTag}`;
+
+    const fusionTxt = I18N.fusionLabel(data.fusion_mode, STATE.lang);
+    $("verdict-meta-strip").textContent = isBn
+      ? `ফিউশন: ${fusionTxt} · সময়: ${Math.round(data.latency_ms)} ms · ${netTag}`
+      : `Fusion: ${fusionTxt} · Scan Time: ${Math.round(data.latency_ms)} ms · ${netTag}`;
 
     renderModelCards(data);
     renderShapPanel(STATE.selectedShapModel);
@@ -220,6 +518,7 @@
   }
 
   function renderModelCards(data) {
+    const isBn = STATE.lang === "bn";
     const grid = $("model-cards-grid");
     const order = ["mendeley", "uci", "phiusiil"];
 
@@ -228,22 +527,23 @@
         const m = data.models[key];
         const prob = m.phishing_probability;
         const barColor = m.is_phishing ? "#F43F5E" : "#10B981";
-        const pill = statusPillMeta(m.prediction);
+        const pill = I18N.statusPill(m.prediction, STATE.lang);
         const weightPct = ((data.fusion_weights[key] || 0) * 100).toFixed(1);
         const isActive = STATE.selectedShapModel === key;
+        const mName = isBn ? m.name_bn || m.name : m.name;
+        const mSub = isBn ? m.short_subtitle_bn || m.short_subtitle : m.short_subtitle;
 
         return `
           <div class="model-card ${isActive ? "active-model" : ""}" data-select-model="${key}">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="text-sm font-semibold truncate">${esc(m.name)}</span>
+                <span class="text-sm font-semibold truncate">${esc(mName)}</span>
                 <button type="button" class="info-trigger no-print" aria-label="Model details" onclick="event.stopPropagation()">
                   <i data-lucide="info" class="w-3.5 h-3.5"></i>
                   <div class="info-tooltip font-mono-num">
                     <div><strong>${esc(m.algorithm)}</strong></div>
-                    <div>Test Acc: ${(m.test_accuracy * 100).toFixed(2)}% · F1: ${(m.test_f1 * 100).toFixed(2)}%</div>
-                    <div>Fusion Weight: ${weightPct}%</div>
-                    <div>Latency: ${m.latency_ms.toFixed(0)} ms</div>
+                    <div>Acc: ${(m.test_accuracy * 100).toFixed(2)}% · F1: ${(m.test_f1 * 100).toFixed(2)}%</div>
+                    <div>Weight: ${weightPct}% · ${m.latency_ms.toFixed(0)} ms</div>
                   </div>
                 </button>
               </div>
@@ -257,7 +557,7 @@
               </div>
             </div>
 
-            <div class="mt-4 text-xs" style="color: var(--text-muted);">${esc(m.short_subtitle)}</div>
+            <div class="mt-4 text-xs" style="color: var(--text-muted);">${esc(mSub)}</div>
           </div>
         `;
       })
@@ -276,9 +576,13 @@
   function renderShapPanel(modelKey) {
     if (!STATE.lastScan) return;
     STATE.selectedShapModel = modelKey;
+    const isBn = STATE.lang === "bn";
 
     document.querySelectorAll("#shap-model-tabs .segmented-tab").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.shapModel === modelKey);
+      const k = btn.dataset.shapModel;
+      btn.classList.toggle("active", k === modelKey);
+      const mObj = STATE.lastScan.models[k];
+      if (mObj) btn.textContent = isBn ? mObj.name_bn || mObj.name : mObj.name;
     });
 
     const m = STATE.lastScan.models[modelKey];
@@ -290,12 +594,14 @@
       .map((item) => {
         const isPhish = item.shap_value >= 0;
         const dotColor = isPhish ? "#F43F5E" : "#10B981";
+        const lbl = isBn ? item.display_name_bn || item.display_name : item.display_name;
+        const exp = isBn ? item.explanation_bn || item.explanation : item.explanation;
         return `
           <li class="flex items-start gap-2.5 text-[13px] leading-relaxed">
             <span class="w-1.5 h-1.5 rounded-full mt-2 shrink-0" style="background-color: ${dotColor};"></span>
             <span style="color: var(--text-secondary);">
-              <strong class="font-medium" style="color: var(--text-primary);">${esc(item.display_name)}:</strong>
-              ${esc(item.explanation)}
+              <strong class="font-medium" style="color: var(--text-primary);">${esc(lbl)}:</strong>
+              ${esc(exp)}
             </span>
           </li>
         `;
@@ -303,7 +609,7 @@
       .join("");
 
     const items = shap.top_contributors.slice(0, 6);
-    const labels = items.map((c) => c.display_name);
+    const labels = items.map((c) => (isBn ? c.display_name_bn || c.display_name : c.display_name));
     const values = items.map((c) => c.shap_value);
     const colors = values.map((v) => (v >= 0 ? "rgba(244, 63, 94, 0.88)" : "rgba(16, 185, 129, 0.88)"));
 
@@ -327,7 +633,7 @@
         indexAxis: "y",
         responsive: true,
         maintainAspectRatio: false,
-        animation: { duration: 300 },
+        animation: { duration: 280 },
         layout: { padding: { left: 4, right: 12, top: 4, bottom: 4 } },
         plugins: {
           legend: { display: false },
@@ -344,9 +650,9 @@
                 const c = items[ctxItem.dataIndex];
                 const sign = c.shap_value >= 0 ? "+" : "";
                 return [
-                  `SHAP impact: ${sign}${c.shap_value.toFixed(4)}`,
-                  `Extracted value: ${c.value}`,
-                  c.shap_value >= 0 ? "Pushes toward Phishing" : "Pulls toward Legitimate",
+                  `SHAP: ${sign}${c.shap_value.toFixed(4)}`,
+                  `${t("drawer_col_val")}: ${c.value}`,
+                  c.shap_value >= 0 ? t("shap_pushes_phish") : t("shap_pulls_legit"),
                 ];
               },
             },
@@ -364,7 +670,7 @@
             grid: { display: false },
             ticks: {
               color: cssVar("--chart-label"),
-              font: { family: "Inter", size: 12 },
+              font: { family: "Inter, Noto Sans Bengali", size: 12 },
               autoSkip: false,
             },
           },
@@ -389,6 +695,7 @@
   function renderDrawerTable(modelKey, query = "") {
     if (!STATE.lastScan) return;
     STATE.selectedDrawerModel = modelKey;
+    const isBn = STATE.lang === "bn";
     document.querySelectorAll("#drawer-model-tabs .segmented-tab").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.drawerModel === modelKey);
     });
@@ -396,7 +703,10 @@
     const q = (query || "").trim().toLowerCase();
     const filtered = q
       ? feats.filter(
-          (f) => f.display_name.toLowerCase().includes(q) || f.feature.toLowerCase().includes(q)
+          (f) =>
+            f.display_name.toLowerCase().includes(q) ||
+            (f.display_name_bn || "").toLowerCase().includes(q) ||
+            f.feature.toLowerCase().includes(q)
         )
       : feats;
 
@@ -404,7 +714,7 @@
       .map(
         (f) => `
         <tr>
-          <td>${esc(f.display_name)}</td>
+          <td>${esc(isBn ? f.display_name_bn || f.display_name : f.display_name)}</td>
           <td class="font-mono-num text-xs" style="color: var(--text-secondary);">${esc(f.feature)}</td>
           <td class="text-right font-mono-num text-xs font-medium">${esc(f.value)}</td>
         </tr>
@@ -413,6 +723,9 @@
       .join("");
   }
 
+  // -------------------------------------------------------------------------
+  // Export JSON & Standalone Print/PDF Report
+  // -------------------------------------------------------------------------
   function safeFilenameHost(rawUrl) {
     try {
       return new URL(rawUrl).hostname.replace(/[^a-zA-Z0-9.-]/g, "_");
@@ -447,17 +760,17 @@
 
     const btn = $("export-json-btn");
     if (btn) {
-      const orig = btn.innerHTML;
-      btn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Exported</span>';
+      btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>${esc(t("exported_json"))}</span>`;
       lucide.createIcons();
       setTimeout(() => {
-        btn.innerHTML = orig;
+        btn.innerHTML = `<i data-lucide="download" class="w-3.5 h-3.5"></i><span data-i18n="export_json">${esc(t("export_json"))}</span>`;
         lucide.createIcons();
       }, 1800);
     }
   }
 
   function buildPrintableReportHtml(data) {
+    const isBn = STATE.lang === "bn";
     const probPct = fmtPct(data.fused_probability);
     const badgeColor = riskColor(data.fused_probability);
     const activeKey = STATE.selectedShapModel || "phiusiil";
@@ -472,12 +785,11 @@
         const col = m.is_phishing ? "#E11D48" : "#059669";
         return `
           <tr>
-            <td><strong>${esc(m.name)}</strong><div class="sub">${esc(m.algorithm)}</div></td>
-            <td><span class="pill" style="color:${col}; border-color:${col}44; background:${col}14;">${esc(m.prediction)}</span></td>
+            <td><strong>${esc(isBn ? m.name_bn || m.name : m.name)}</strong><div class="sub">${esc(m.algorithm)}</div></td>
+            <td><span class="pill" style="color:${col}; border-color:${col}44; background:${col}14;">${esc(isBn ? m.prediction_bn || m.prediction : m.prediction)}</span></td>
             <td class="num" style="color:${col}; font-weight:600;">${fmtPct(m.phishing_probability)}</td>
             <td class="num">${wPct}%</td>
             <td class="num">${(m.test_accuracy * 100).toFixed(2)}%</td>
-            <td>${esc(m.short_subtitle)}</td>
           </tr>
         `;
       })
@@ -488,21 +800,19 @@
       .map((item) => {
         const col = item.shap_value >= 0 ? "#E11D48" : "#059669";
         const sign = item.shap_value >= 0 ? "+" : "";
+        const lbl = isBn ? item.display_name_bn || item.display_name : item.display_name;
+        const exp = isBn ? item.explanation_bn || item.explanation : item.explanation;
         return `
           <li>
             <span class="dot" style="background:${col};"></span>
-            <div>
-              <strong>${esc(item.display_name)}</strong>
-              <span class="mono" style="color:${col};">(${sign}${item.shap_value.toFixed(4)})</span> —
-              ${esc(item.explanation)}
-            </div>
+            <div><strong>${esc(lbl)}</strong> <span class="mono" style="color:${col};">(${sign}${item.shap_value.toFixed(4)})</span> — ${esc(exp)}</div>
           </li>
         `;
       })
       .join("");
 
     const noteHtml = data.disagreement_note
-      ? `<div class="note"><strong>${esc(data.disagreement_note.title)}:</strong> ${esc(data.disagreement_note.message)}</div>`
+      ? `<div class="note"><strong>${esc(isBn ? data.disagreement_note.title_bn : data.disagreement_note.title)}:</strong> ${esc(isBn ? data.disagreement_note.message_bn : data.disagreement_note.message)}</div>`
       : "";
 
     const chartBlock = chartImg
@@ -510,13 +820,13 @@
       : "";
 
     return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${STATE.lang}">
 <head>
   <meta charset="UTF-8" />
   <title>PhishGuard XAI Report — ${esc(safeFilenameHost(data.url))}</title>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; color: #0F172A; margin: 0; padding: 32px; background: #FFFFFF; line-height: 1.5; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Noto Sans Bengali", "Segoe UI", sans-serif; color: #0F172A; margin: 0; padding: 32px; background: #FFFFFF; line-height: 1.55; }
     .wrap { max-width: 820px; margin: 0 auto; }
     .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #E2E8F0; padding-bottom: 14px; margin-bottom: 22px; }
     .header h1 { font-size: 20px; margin: 0; }
@@ -547,7 +857,7 @@
   <div class="wrap">
     <div class="header">
       <div>
-        <h1>PhishGuard XAI — Phishing URL Inspection Report</h1>
+        <h1>PhishGuard XAI — ${esc(I18N.verdictTitle(data.risk_level, STATE.lang))}</h1>
         <div class="meta">Multi-Dataset Explainable Phishing Website Detector</div>
       </div>
       <div class="meta mono">${esc(new Date().toLocaleString())}</div>
@@ -555,42 +865,40 @@
 
     <div class="verdict-card">
       <div style="flex:1; min-width:0;">
-        <span class="pill" style="color:${badgeColor}; border-color:${badgeColor}55; background:${badgeColor}15;">${esc(data.risk_level.toUpperCase())}</span>
-        <div style="font-size:18px; font-weight:600; margin-top:6px;">${esc(data.verdict)}</div>
-        <div style="font-size:13px; color:#475569; margin-top:4px;">${esc(data.verdict_summary || "")}</div>
+        <span class="pill" style="color:${badgeColor}; border-color:${badgeColor}55; background:${badgeColor}15;">${esc(I18N.statusPill(data.risk_level, STATE.lang).label)}</span>
+        <div style="font-size:13px; color:#475569; margin-top:8px;">${esc(isBn ? data.verdict_summary_bn : data.verdict_summary)}</div>
         <div class="url-box mono">${esc(data.url)}</div>
       </div>
       <div class="verdict-score">
         <div class="score-num" style="color:${badgeColor};">${probPct}</div>
-        <div class="meta" style="margin-top:4px;">${esc(data.consensus_label)}</div>
-        <div class="meta mono" style="margin-top:2px;">Fusion: ${esc(data.fusion_mode)} · ${Math.round(data.latency_ms)} ms</div>
+        <div class="meta" style="margin-top:4px;">${esc(isBn ? data.consensus_label_bn : data.consensus_label)}</div>
+        <div class="meta mono" style="margin-top:2px;">${esc(I18N.fusionLabel(data.fusion_mode, STATE.lang))} · ${Math.round(data.latency_ms)} ms</div>
       </div>
     </div>
 
     ${noteHtml}
 
-    <h2>3-Model Ensemble Breakdown</h2>
+    <h2>3-Model Breakdown</h2>
     <table>
       <thead>
         <tr>
           <th>Model</th>
-          <th>Prediction</th>
+          <th>Status</th>
           <th class="num">Risk Score</th>
           <th class="num">Weight</th>
           <th class="num">Test Acc</th>
-          <th>Feature Scope</th>
         </tr>
       </thead>
       <tbody>${modelRows}</tbody>
     </table>
 
-    <h2>SHAP Explainability Insights (${esc(activeModel.name)})</h2>
+    <h2>${esc(t("shap_title"))} (${esc(isBn ? activeModel.name_bn || activeModel.name : activeModel.name)})</h2>
     ${chartBlock}
     <ul>${reasonsHtml}</ul>
 
     <div class="footer mono">
       <span>DNS: ${diag.dns_resolved === null ? "Skipped" : diag.dns_resolved ? "Resolved" : "Failed"} · TLS: ${diag.ssl_verified ? "Verified" : "Unverified/Skipped"} · HTTP: ${diag.http_status ?? "—"}</span>
-      <span>Generated by PhishGuard XAI</span>
+      <span>PhishGuard XAI</span>
     </div>
   </div>
 </body>
@@ -601,7 +909,6 @@
     if (!STATE.lastScan) return;
     const reportHtml = buildPrintableReportHtml(STATE.lastScan);
 
-    // 1. Preferred: dedicated clean white-paper popup window (works even inside iframes)
     const popup = window.open("", "_blank", "width=920,height=780");
     if (popup) {
       popup.document.open();
@@ -616,18 +923,12 @@
       return;
     }
 
-    // 2. Fallback if popup blocked: hidden print iframe
     try {
       const existing = document.getElementById("pg-print-frame");
       if (existing) existing.remove();
       const iframe = document.createElement("iframe");
       iframe.id = "pg-print-frame";
-      iframe.style.position = "fixed";
-      iframe.style.right = "0";
-      iframe.style.bottom = "0";
-      iframe.style.width = "0";
-      iframe.style.height = "0";
-      iframe.style.border = "0";
+      iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
       document.body.appendChild(iframe);
       const doc = iframe.contentWindow.document;
       doc.open();
@@ -638,14 +939,17 @@
           iframe.contentWindow.focus();
           iframe.contentWindow.print();
         } catch {
-          // 3. Final fallback: download printable HTML report directly
-          const blob = new Blob([reportHtml], { type: "text/html;charset=utf-8" });
-          triggerBlobDownload(blob, `phishguard_report_${safeFilenameHost(STATE.lastScan.url)}.html`);
+          triggerBlobDownload(
+            new Blob([reportHtml], { type: "text/html;charset=utf-8" }),
+            `phishguard_report_${safeFilenameHost(STATE.lastScan.url)}.html`
+          );
         }
       }, 350);
     } catch {
-      const blob = new Blob([reportHtml], { type: "text/html;charset=utf-8" });
-      triggerBlobDownload(blob, `phishguard_report_${safeFilenameHost(STATE.lastScan.url)}.html`);
+      triggerBlobDownload(
+        new Blob([reportHtml], { type: "text/html;charset=utf-8" }),
+        `phishguard_report_${safeFilenameHost(STATE.lastScan.url)}.html`
+      );
     }
   }
 
@@ -665,30 +969,33 @@
   }
 
   function renderThesisDashboard(data) {
+    const isBn = STATE.lang === "bn";
+    const featWord = isBn ? "টি ফিচার" : " features";
+
     $("thesis-dataset-cards").innerHTML = data.datasets
       .map(
         (d) => `
         <div class="glass-card p-6 space-y-4">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <h3 class="text-sm font-semibold">${esc(d.name)}</h3>
-              <p class="text-xs mt-0.5" style="color: var(--text-muted);">${esc(d.model_name)} · ${d.feature_count} features</p>
+              <h3 class="text-sm font-semibold">${esc(isBn ? d.name_bn || d.name : d.name)}</h3>
+              <p class="text-xs mt-0.5" style="color: var(--text-muted);">${esc(d.model_name)} · ${d.feature_count}${featWord}</p>
             </div>
             <span class="font-mono-num text-xs" style="color: var(--text-muted);">${d.unique_samples.toLocaleString()}</span>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div class="glass-inset p-3">
-              <div class="text-[11px]" style="color: var(--text-muted);">Test Accuracy</div>
+              <div class="text-[11px]" style="color: var(--text-muted);">${esc(t("thesis_acc_lbl"))}</div>
               <div class="text-lg font-semibold font-mono-num mt-0.5">${d.test_accuracy.toFixed(2)}%</div>
             </div>
             <div class="glass-inset p-3">
-              <div class="text-[11px]" style="color: var(--text-muted);">F1 Score</div>
+              <div class="text-[11px]" style="color: var(--text-muted);">${esc(t("thesis_f1_lbl"))}</div>
               <div class="text-lg font-semibold font-mono-num mt-0.5" style="color: var(--safe);">${d.test_f1.toFixed(2)}%</div>
             </div>
           </div>
 
-          <div class="text-xs" style="color: var(--text-secondary);">${esc(d.cv_summary)}</div>
+          <div class="text-xs" style="color: var(--text-secondary);">${esc(isBn ? d.cv_summary_bn || d.cv_summary : d.cv_summary)}</div>
         </div>
       `
       )
@@ -696,12 +1003,14 @@
 
     const audit = data.phiusiil_leakage_audit;
     const sim = audit.similarity_index_100;
+    const legitLeakLbl = isBn ? "নিরাপদ URL (URLSimilarityIndex == 100)" : "Legitimate (URLSimilarityIndex == 100)";
+    const phishLeakLbl = isBn ? "ফিশিং URL (URLSimilarityIndex == 100)" : "Phishing (URLSimilarityIndex == 100)";
     $("leakage-panel").innerHTML = `
-      <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">${esc(audit.summary)}</p>
+      <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">${esc(isBn ? audit.summary_bn || audit.summary : audit.summary)}</p>
       <div class="space-y-3 pt-1">
         <div class="space-y-1.5">
           <div class="flex items-center justify-between text-xs">
-            <span>Legitimate (URLSimilarityIndex == 100)</span>
+            <span>${esc(legitLeakLbl)}</span>
             <span class="font-mono-num font-medium" style="color: var(--safe);">${sim.legitimate_exact_100.toLocaleString()} / ${sim.legitimate_total.toLocaleString()} (100%)</span>
           </div>
           <div class="progress-track">
@@ -710,7 +1019,7 @@
         </div>
         <div class="space-y-1.5">
           <div class="flex items-center justify-between text-xs">
-            <span>Phishing (URLSimilarityIndex == 100)</span>
+            <span>${esc(phishLeakLbl)}</span>
             <span class="font-mono-num font-medium" style="color: var(--phish);">${sim.phishing_exact_100.toLocaleString()} / ${sim.phishing_total.toLocaleString()} (${sim.phishing_pct.toFixed(2)}%)</span>
           </div>
           <div class="progress-track">
@@ -728,13 +1037,13 @@
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-mono-num font-medium">${esc(s.scenario)}</span>
-              <span class="status-pill ${pillCls[i]}">${esc(s.status)}</span>
+              <span class="status-pill ${pillCls[i]}">${esc(isBn ? s.status_bn || s.status : s.status)}</span>
             </div>
-            <div class="text-xs font-semibold">${esc(s.title)}</div>
-            <p class="text-[11.5px] leading-relaxed" style="color: var(--text-secondary);">${esc(s.description)}</p>
+            <div class="text-xs font-semibold">${esc(isBn ? s.title_bn || s.title : s.title)}</div>
+            <p class="text-[11.5px] leading-relaxed" style="color: var(--text-secondary);">${esc(isBn ? s.description_bn || s.description : s.description)}</p>
           </div>
           <div class="pt-2 hairline-t flex items-center justify-between text-xs font-mono-num">
-            <span style="color: var(--text-muted);">${s.features_used} features</span>
+            <span style="color: var(--text-muted);">${s.features_used}${featWord}</span>
             <span class="font-semibold">${s.test_accuracy.toFixed(2)}%</span>
           </div>
         </div>
@@ -780,23 +1089,26 @@
       .join("");
 
     const xai = data.xai_comparison;
+    const d1Lbl = isBn ? "Mendeley শীর্ষ ফিশিং ফিচার" : "Mendeley Top Drivers";
+    const d2Lbl = isBn ? "UCI Hybrid শীর্ষ ফিশিং ফিচার" : "UCI Hybrid Top Drivers";
+    const d3Lbl = isBn ? "PhiUSIIL URL শীর্ষ ফিশিং ফিচার" : "PhiUSIIL URL Top Drivers";
     $("xai-insight-card").innerHTML = `
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <h2 class="text-base font-semibold">${esc(xai.title)}</h2>
-        <span class="status-pill status-safe">TreeSHAP Verified</span>
+        <h2 class="text-base font-semibold">${esc(isBn ? xai.title_bn || xai.title : xai.title)}</h2>
+        <span class="status-pill status-safe">${esc(t("thesis_xai_pill"))}</span>
       </div>
-      <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">${esc(xai.summary)}</p>
+      <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">${esc(isBn ? xai.summary_bn || xai.summary : xai.summary)}</p>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
         <div class="glass-inset p-3.5 space-y-1.5">
-          <div class="text-xs font-medium">Mendeley Top Drivers</div>
+          <div class="text-xs font-medium">${esc(d1Lbl)}</div>
           <div class="text-xs font-mono-num" style="color: var(--text-secondary);">${xai.top_indicators.mendeley.join(", ")}</div>
         </div>
         <div class="glass-inset p-3.5 space-y-1.5">
-          <div class="text-xs font-medium">UCI Hybrid Top Drivers</div>
+          <div class="text-xs font-medium">${esc(d2Lbl)}</div>
           <div class="text-xs font-mono-num" style="color: var(--text-secondary);">${xai.top_indicators.uci.join(", ")}</div>
         </div>
         <div class="glass-inset p-3.5 space-y-1.5">
-          <div class="text-xs font-medium">PhiUSIIL URL Top Drivers</div>
+          <div class="text-xs font-medium">${esc(d3Lbl)}</div>
           <div class="text-xs font-mono-num" style="color: var(--text-secondary);">${xai.top_indicators.phiusiil.join(", ")}</div>
         </div>
       </div>
@@ -818,13 +1130,13 @@
         labels: data.datasets.map((d) => d.short_name),
         datasets: [
           {
-            label: "Accuracy (%)",
+            label: t("thesis_acc_lbl"),
             data: data.datasets.map((d) => d.test_accuracy),
             backgroundColor: "rgba(148, 163, 184, 0.72)",
             borderRadius: 6,
           },
           {
-            label: "F1 Score (%)",
+            label: t("thesis_f1_lbl"),
             data: data.datasets.map((d) => d.test_f1),
             backgroundColor: "rgba(16, 185, 129, 0.85)",
             borderRadius: 6,
@@ -835,7 +1147,7 @@
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { labels: { color: labelColor, font: { family: "Inter", size: 12 } } },
+          legend: { labels: { color: labelColor, font: { family: "Inter, Noto Sans Bengali", size: 12 } } },
         },
         scales: {
           y: {
@@ -894,20 +1206,32 @@
   // -------------------------------------------------------------------------
   function init() {
     let savedTheme = "light";
+    let savedLang = "en";
     try {
       savedTheme = localStorage.getItem("phishguard_theme_v2") || "light";
+      savedLang = localStorage.getItem("phishguard_lang") || "en";
     } catch {}
     applyTheme(savedTheme);
+    applyLanguage(savedLang);
     lucide.createIcons();
 
     $("theme-toggle-btn").addEventListener("click", () => {
       applyTheme(STATE.theme === "dark" ? "light" : "dark");
     });
 
+    document.querySelectorAll(".lang-pill").forEach((btn) => {
+      btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
+    });
+
     document.querySelectorAll(".nav-pill").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
+    document.querySelectorAll("#scan-mode-tabs .segmented-tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchScanMode(btn.dataset.scanMode));
+    });
+
+    // Scan Options Popover
     $("options-toggle-btn").addEventListener("click", (e) => {
       e.stopPropagation();
       setOptionsOpen(!STATE.optionsOpen);
@@ -928,6 +1252,7 @@
       }
     });
 
+    // URL form
     $("scan-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const val = $("url-input").value.trim();
@@ -935,9 +1260,44 @@
     });
 
     $("fusion-mode").addEventListener("change", () => {
-      if (STATE.lastScan) runSingleScan($("url-input").value || STATE.lastScan.url);
+      if (STATE.lastScan && STATE.scanMode === "url") {
+        runSingleScan($("url-input").value || STATE.lastScan.url);
+      }
     });
 
+    // SMS form & sample button
+    $("sms-sample-btn").addEventListener("click", () => {
+      const sample = t("sms_sample_text");
+      $("sms-input").value = sample;
+      runSmsScan(sample);
+    });
+
+    $("sms-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = $("sms-input").value.trim();
+      if (msg) runSmsScan(msg);
+    });
+
+    // QR image dropzone & camera
+    const qrDz = $("qr-dropzone");
+    const qrInput = $("qr-file-input");
+    qrDz.addEventListener("click", () => qrInput.click());
+    qrInput.addEventListener("change", () => {
+      if (qrInput.files && qrInput.files[0]) decodeQrImageFile(qrInput.files[0]);
+    });
+    qrDz.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      qrDz.classList.add("drag-over");
+    });
+    qrDz.addEventListener("dragleave", () => qrDz.classList.remove("drag-over"));
+    qrDz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      qrDz.classList.remove("drag-over");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) decodeQrImageFile(e.dataTransfer.files[0]);
+    });
+    $("qr-camera-btn").addEventListener("click", toggleQrCamera);
+
+    // SHAP tabs
     document.querySelectorAll("#shap-model-tabs .segmented-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
         STATE.selectedShapModel = btn.dataset.shapModel;
@@ -949,6 +1309,7 @@
       });
     });
 
+    // Technical Drawer
     $("drawer-toggle-btn").addEventListener("click", () => {
       STATE.drawerOpen = !STATE.drawerOpen;
       $("technical-drawer").classList.toggle("hidden", !STATE.drawerOpen);

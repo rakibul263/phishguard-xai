@@ -49,20 +49,71 @@ _STANDARD_PORTS = {None, 80, 443}
 _BOT_PROTECTED_STATUSES = {403, 429, 999}
 
 
+_DISALLOWED_SCHEMES = re.compile(
+    r"^(javascript|data|vbscript|mailto|tel|file|ftp|ftps|blob|about|chrome|edge):",
+    re.IGNORECASE,
+)
+
+
+def _is_private_or_reserved_ip(ip_str: str) -> bool:
+    """Return True if an IP string belongs to loopback, private, link-local, or reserved space."""
+    try:
+        ip_obj = ipaddress.ip_address(ip_str.strip("[]"))
+        return (
+            ip_obj.is_private
+            or ip_obj.is_loopback
+            or ip_obj.is_link_local
+            or ip_obj.is_multicast
+            or ip_obj.is_reserved
+            or ip_obj.is_unspecified
+        )
+    except ValueError:
+        return False
+
+
+def _is_private_or_local_host(host: str) -> bool:
+    h = (host or "").strip().lower().strip("[]")
+    if not h:
+        return True
+    if h in ("localhost", "localhost.localdomain") or h.endswith(".local") or h.endswith(".internal"):
+        return True
+    return _is_private_or_reserved_ip(h)
+
+
 def normalize_url(raw_url: str) -> Tuple[str, bool]:
-    """Normalize user input into a valid HTTP/HTTPS URL string."""
+    """Validate and normalize user input into a safe HTTP/HTTPS URL string."""
     cleaned = (raw_url or "").strip()
     if not cleaned:
         raise ValueError("URL cannot be empty.")
+    if len(cleaned) > 2048:
+        raise ValueError("URL exceeds maximum allowed length (2048 characters).")
+    if any(ch in cleaned for ch in ("\r", "\n", "\t")):
+        raise ValueError("URL contains invalid control characters.")
+    if _DISALLOWED_SCHEMES.match(cleaned):
+        raise ValueError("Only http:// and https:// website URLs are supported.")
+
     scheme_added = False
     if not re.match(r"^[a-zA-Z][a-zA-Z0-9+\-.]*://", cleaned):
+        if " " in cleaned.split("/", 1)[0]:
+            raise ValueError("Please enter a valid domain or URL (e.g. https://example.com).")
         cleaned = f"http://{cleaned}"
         scheme_added = True
-    parsed = urlparse(cleaned)
+
+    try:
+        parsed = urlparse(cleaned)
+        _ = parsed.port  # Validates port is numeric and in 0..65535
+    except ValueError as exc:
+        raise ValueError(f"Malformed URL: {exc}") from exc
+
     if parsed.scheme.lower() not in ("http", "https"):
-        raise ValueError("Only http:// and https:// URLs are supported.")
-    if not parsed.hostname:
+        raise ValueError("Only http:// and https:// website URLs are supported.")
+
+    host = (parsed.hostname or "").strip()
+    if not host or any(ch.isspace() for ch in host):
         raise ValueError("Could not parse a valid hostname from the URL.")
+    if not _is_ip_address(host) and "." not in host and host.lower() != "localhost":
+        raise ValueError("Please enter a valid domain name including a TLD (e.g. example.com).")
+
     return cleaned, scheme_added
 
 
@@ -260,44 +311,57 @@ def _inspect_live_html(
     }
 
     try:
-        resp = requests.get(
+        with requests.get(
             url,
             headers=headers,
-            timeout=timeout,
+            timeout=(timeout, timeout),
             allow_redirects=True,
-        )
-        meta["http_status"] = resp.status_code
-        meta["final_url"] = resp.url
-        meta["redirect_count"] = len(resp.history)
-        html_features["redirect"] = 1 if len(resp.history) >= 2 else 0
+            stream=True,
+        ) as resp:
+            meta["http_status"] = resp.status_code
+            meta["final_url"] = resp.url
+            meta["redirect_count"] = len(resp.history)
+            html_features["redirect"] = 1 if len(resp.history) >= 2 else 0
 
-        # Gracefully handle bot-protected endpoints (e.g. LinkedIn 999, Cloudflare 403)
-        if resp.status_code in _BOT_PROTECTED_STATUSES:
-            meta["bot_protected"] = True
-            meta["fetch_error"] = (
-                f"Bot-protected response (HTTP {resp.status_code}); HTML checks kept neutral (0)"
-            )
-            return html_features, meta
+            # Gracefully handle bot-protected endpoints (e.g. LinkedIn 999, Cloudflare 403)
+            if resp.status_code in _BOT_PROTECTED_STATUSES:
+                meta["bot_protected"] = True
+                meta["fetch_error"] = (
+                    f"Bot-protected response (HTTP {resp.status_code}); HTML checks kept neutral (0)"
+                )
+                return html_features, meta
 
-        if resp.status_code >= 400:
-            meta["fetch_error"] = f"HTTP {resp.status_code}; HTML checks kept neutral (0)"
-            return html_features, meta
+            if resp.status_code >= 400:
+                meta["fetch_error"] = f"HTTP {resp.status_code}; HTML checks kept neutral (0)"
+                return html_features, meta
 
-        content_type = resp.headers.get("Content-Type", "").lower()
-        if "html" not in content_type and not resp.text.lstrip().startswith("<"):
-            meta["fetch_error"] = "Non-HTML response body"
-            return html_features, meta
+            content_type = resp.headers.get("Content-Type", "").lower()
+            # Read at most 350 KB to prevent memory or latency spikes on huge downloads
+            chunks = []
+            bytes_read = 0
+            for chunk in resp.iter_content(chunk_size=16384):
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                bytes_read += len(chunk)
+                if bytes_read >= 350_000:
+                    break
+            raw_html = b"".join(chunks).decode(resp.encoding or "utf-8", errors="replace")
 
-        raw_html = resp.text[:350_000]
-        soup = BeautifulSoup(raw_html, "html.parser")
-        meta["html_fetched"] = True
-        final_host = (urlparse(resp.url).hostname or domain).lower()
+            if "html" not in content_type and not raw_html.lstrip().startswith("<"):
+                meta["fetch_error"] = "Non-HTML response body"
+                return html_features, meta
+
+            soup = BeautifulSoup(raw_html, "html.parser")
+            meta["html_fetched"] = True
+            final_host = (urlparse(resp.url).hostname or domain).lower()
+            final_url_str = resp.url
 
         # 1. Favicon domain check
         favicon_links = soup.find_all("link", rel=lambda r: r and "icon" in str(r).lower())
         if favicon_links:
             fav_href = favicon_links[0].get("href", "")
-            fav_host = (urlparse(urljoin(resp.url, fav_href)).hostname or "").lower()
+            fav_host = (urlparse(urljoin(final_url_str, fav_href)).hostname or "").lower()
             html_features["favicon"] = (
                 1 if (not fav_host or _same_registrable_domain(fav_host, final_host)) else -1
             )
@@ -306,7 +370,7 @@ def _inspect_live_html(
 
         # 2. External asset ratio (img, audio, embed, video)
         asset_urls = [
-            urljoin(resp.url, tag.get("src"))
+            urljoin(final_url_str, tag.get("src"))
             for tag in soup.find_all(["img", "audio", "embed", "video", "source"])
             if tag.get("src") and not str(tag.get("src")).startswith("data:")
         ]
@@ -330,7 +394,7 @@ def _inspect_live_html(
                 if href in ("", "#", "#content", "#skip") or href.startswith("javascript:") or href.startswith("mailto:"):
                     suspicious_a += 1
                 else:
-                    a_host = (urlparse(urljoin(resp.url, href)).hostname or "").lower()
+                    a_host = (urlparse(urljoin(final_url_str, href)).hostname or "").lower()
                     if a_host and not _same_registrable_domain(a_host, final_host):
                         suspicious_a += 1
             a_ratio = suspicious_a / len(anchors)
@@ -340,7 +404,7 @@ def _inspect_live_html(
 
         # 4. External script / stylesheet links
         tag_urls = [
-            urljoin(resp.url, ref)
+            urljoin(final_url_str, ref)
             for tag in soup.find_all(["link", "script"])
             for ref in [tag.get("href") or tag.get("src")]
             if ref
@@ -367,7 +431,7 @@ def _inspect_live_html(
             if action in ("", "about:blank", "#"):
                 sfh_val = -1
                 break
-            act_host = (urlparse(urljoin(resp.url, action)).hostname or "").lower()
+            act_host = (urlparse(urljoin(final_url_str, action)).hostname or "").lower()
             if act_host and not _same_registrable_domain(act_host, final_host):
                 sfh_val = 0
         html_features["sfh"] = sfh_val
@@ -401,7 +465,7 @@ def _inspect_live_html(
             1
             for a in anchors
             if _same_registrable_domain(
-                urlparse(urljoin(resp.url, a.get("href", ""))).hostname or final_host,
+                urlparse(urljoin(final_url_str, a.get("href", ""))).hostname or final_host,
                 final_host,
             )
         )
@@ -443,7 +507,11 @@ def extract_uci_features(
     has_prefix_suffix = "-" in (ext.domain or domain)
 
     sub_score = 1 if len(subdomains) == 0 else (0 if len(subdomains) == 1 else -1)
-    port_val = 1 if parsed.port in _STANDARD_PORTS else -1
+    try:
+        parsed_port = parsed.port
+    except ValueError:
+        parsed_port = -1
+    port_val = 1 if parsed_port in _STANDARD_PORTS else -1
     https_in_domain = -1 if "https" in domain else 1
     abnormal_url = -1 if (is_ip or not ext.domain) else 1
     stat_report = -1 if (tld in _HIGH_RISK_TLDS or is_ip) else 1
@@ -496,23 +564,38 @@ def extract_uci_features(
     }
 
     if live_fetch:
-        dns_ok, ssl_valid, ssl_issuer = _check_dns_and_ssl(domain, is_https, timeout=2.5)
-        diagnostics["dns_resolved"] = dns_ok
-        diagnostics["ssl_verified"] = ssl_valid if is_https else False
-        diagnostics["ssl_issuer"] = ssl_issuer
-        features["dnsrecord"] = 1 if dns_ok else -1
-
-        if is_https:
-            features["sslfinal_state"] = 1 if ssl_valid else (0 if dns_ok else -1)
+        if _is_private_or_local_host(domain):
+            diagnostics["fetch_error"] = "Private/local address skipped for live fetch (SSRF guard); neutral 0 fallback"
         else:
-            features["sslfinal_state"] = -1
+            dns_ok, ssl_valid, ssl_issuer = _check_dns_and_ssl(domain, is_https, timeout=2.5)
+            diagnostics["dns_resolved"] = dns_ok
+            diagnostics["ssl_verified"] = ssl_valid if is_https else False
+            diagnostics["ssl_issuer"] = ssl_issuer
+            features["dnsrecord"] = 1 if dns_ok else -1
 
-        if dns_ok:
-            html_feats, html_meta = _inspect_live_html(url, domain, timeout=3.0)
-            features.update(html_feats)
-            diagnostics.update(html_meta)
-        else:
-            diagnostics["fetch_error"] = "DNS lookup failed; HTML checks kept neutral (0)"
+            if is_https:
+                features["sslfinal_state"] = 1 if ssl_valid else (0 if dns_ok else -1)
+            else:
+                features["sslfinal_state"] = -1
+
+            if dns_ok:
+                # Verify resolved IP is not private/loopback before outbound HTTP fetch
+                resolved_private = False
+                try:
+                    for info in socket.getaddrinfo(domain, 443 if is_https else 80):
+                        if _is_private_or_reserved_ip(str(info[4][0])):
+                            resolved_private = True
+                            break
+                except Exception:
+                    pass
+                if resolved_private:
+                    diagnostics["fetch_error"] = "Resolved to private IP (SSRF guard); HTML checks kept neutral (0)"
+                else:
+                    html_feats, html_meta = _inspect_live_html(url, domain, timeout=3.0)
+                    features.update(html_feats)
+                    diagnostics.update(html_meta)
+            else:
+                diagnostics["fetch_error"] = "DNS lookup failed; HTML checks kept neutral (0)"
     else:
         diagnostics["fetch_error"] = "Live fetch disabled; network/HTML checks kept neutral (0)"
 

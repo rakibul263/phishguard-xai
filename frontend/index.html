@@ -6,9 +6,10 @@
   <title>PhishGuard XAI — Explainable Phishing URL Detector</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Bengali:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
@@ -27,7 +28,7 @@
     <div id="print-timestamp" class="text-xs text-slate-600 mt-1"></div>
   </div>
 
-  <!-- Floating Liquid Glass Header -->
+  <!-- Floating Fixed Liquid Glass Header -->
   <header class="top-header no-print app-layer">
     <div class="header-capsule">
       <div class="flex items-center gap-2.5 shrink-0">
@@ -38,11 +39,18 @@
       </div>
 
       <nav class="nav-pill-group" aria-label="Primary navigation">
-        <button type="button" class="nav-pill active" data-tab="scanner">URL Scanner</button>
-        <button type="button" class="nav-pill" data-tab="thesis">Thesis Analytics</button>
+        <button type="button" class="nav-pill active" data-tab="scanner" data-i18n="nav_scanner">URL Scanner</button>
+        <button type="button" class="nav-pill" data-tab="thesis" data-i18n="nav_thesis">Thesis Analytics</button>
       </nav>
 
       <div class="flex items-center gap-2 shrink-0">
+        <!-- Bilingual EN / বাংলা Toggle -->
+        <div class="lang-pill-group" role="group" aria-label="Language switch">
+          <button type="button" class="lang-pill active" data-lang="en">EN</button>
+          <button type="button" class="lang-pill" data-lang="bn">বাংলা</button>
+        </div>
+
+        <!-- Light / Dark Theme Toggle -->
         <button type="button" id="theme-toggle-btn" class="icon-btn" title="Toggle light or dark glass theme" aria-label="Toggle light or dark glass theme">
           <i data-lucide="moon" class="w-4 h-4" id="theme-icon"></i>
         </button>
@@ -54,22 +62,40 @@
   <main class="main-shell flex-1 max-w-[1120px] w-full mx-auto px-6 pb-10 space-y-7 app-layer">
 
     <!-- =================================================================== -->
-    <!-- TAB 1: LIVE URL SCANNER (Clean 5-Layer Liquid Glass Hierarchy)      -->
+    <!-- TAB 1: LIVE SCANNER (URL | SMS | QR Modes + 5-Layer Output)         -->
     <!-- =================================================================== -->
     <section id="tab-scanner" class="space-y-6">
 
-      <!-- Hero Title -->
+      <!-- Calm Hero Header -->
       <div class="text-center max-w-2xl mx-auto space-y-2 pt-1 no-print">
-        <h1 class="text-3xl sm:text-[34px] font-semibold tracking-tight leading-tight">
+        <h1 class="text-3xl sm:text-[34px] font-semibold tracking-tight leading-tight" data-i18n="hero_title">
           Explainable Phishing URL Analysis
         </h1>
-        <p class="text-sm" style="color: var(--text-secondary);">
-          Evaluate any website across three independent phishing models with Consensus-Aware Fusion and real-time TreeSHAP attribution.
+        <p class="text-sm" style="color: var(--text-secondary);" data-i18n="hero_sub">
+          Evaluate any URL, SMS message, or QR code across three independent phishing models with Consensus-Aware Fusion and real-time TreeSHAP attribution.
         </p>
       </div>
 
-      <!-- LAYER 1: Sticky Fixed Liquid Glass Link Input Bar -->
-      <div class="sticky-search-dock no-print">
+      <!-- Clean Segmented Mode Switcher: URL Scan | SMS Scanner | QR Scanner -->
+      <div class="flex justify-center no-print">
+        <div class="segmented-group" id="scan-mode-tabs" role="tablist">
+          <button type="button" class="segmented-tab active inline-flex items-center gap-1.5" data-scan-mode="url">
+            <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
+            <span data-i18n="mode_url">URL Scan</span>
+          </button>
+          <button type="button" class="segmented-tab inline-flex items-center gap-1.5" data-scan-mode="sms">
+            <i data-lucide="message-square-warning" class="w-3.5 h-3.5"></i>
+            <span data-i18n="mode_sms">SMS Scanner</span>
+          </button>
+          <button type="button" class="segmented-tab inline-flex items-center gap-1.5" data-scan-mode="qr">
+            <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+            <span data-i18n="mode_qr">QR Scanner</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- MODE A: Sticky URL Input Dock -->
+      <div id="mode-panel-url" class="sticky-search-dock no-print">
         <form id="scan-form" class="max-w-3xl mx-auto space-y-2.5">
           <div class="search-capsule">
             <i data-lucide="search" class="w-4 h-4 shrink-0" style="color: var(--text-muted);"></i>
@@ -77,40 +103,41 @@
               id="url-input"
               type="text"
               class="search-input"
+              data-i18n-placeholder="url_placeholder"
               placeholder="Paste any website URL to inspect, e.g. https://example.com"
               autocomplete="off"
               spellcheck="false"
               required
             />
             <button id="scan-btn" type="submit" class="btn-primary">
-              <span id="scan-btn-text">Scan URL</span>
+              <span id="scan-btn-text" data-i18n="scan_btn">Scan URL</span>
             </button>
           </div>
 
-          <!-- Clean Right-Aligned Scan Options Popover -->
+          <!-- Right-Aligned Scan Options Popover -->
           <div class="flex items-center justify-end">
             <div class="relative">
               <button type="button" id="options-toggle-btn" class="btn-glass" aria-expanded="false" aria-haspopup="true">
                 <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                <span>Scan Options</span>
+                <span data-i18n="scan_options">Scan Options</span>
               </button>
 
               <div id="options-popover" class="popover-panel hidden space-y-4">
                 <div class="space-y-1.5">
-                  <label for="fusion-mode" class="block text-xs font-medium" style="color: var(--text-secondary);">
+                  <label for="fusion-mode" class="block text-xs font-medium" style="color: var(--text-secondary);" data-i18n="fusion_strategy">
                     Fusion Strategy
                   </label>
                   <select id="fusion-mode" class="select-control">
-                    <option value="consensus" selected>Consensus-Aware Fusion (Default)</option>
-                    <option value="weighted">Accuracy-Weighted Soft-Voting</option>
-                    <option value="average">Equal-Weight Average</option>
+                    <option value="consensus" selected data-i18n="fusion_consensus">Consensus-Aware Fusion (Default)</option>
+                    <option value="weighted" data-i18n="fusion_weighted">Accuracy-Weighted Soft-Voting</option>
+                    <option value="average" data-i18n="fusion_average">Equal-Weight Average</option>
                   </select>
                 </div>
 
                 <div class="pt-3 hairline-t flex items-center justify-between gap-3">
                   <div class="space-y-0.5">
-                    <div class="text-xs font-medium">Live DNS &amp; HTML Check</div>
-                    <div class="text-[11px]" style="color: var(--text-muted);">3s timeout · Neutral fallback</div>
+                    <div class="text-xs font-medium" data-i18n="live_dns_title">Live DNS &amp; HTML Check</div>
+                    <div class="text-[11px]" style="color: var(--text-muted);" data-i18n="live_dns_sub">3s timeout · Neutral fallback</div>
                   </div>
                   <label class="cursor-pointer flex items-center">
                     <input id="live-fetch-checkbox" type="checkbox" class="sr-only" checked />
@@ -123,19 +150,101 @@
             </div>
           </div>
         </form>
-
-        <div id="scan-error" class="hidden max-w-3xl mx-auto mt-3 px-4 py-3 rounded-2xl text-sm" style="background-color: var(--phish-bg); border: 1px solid var(--phish-border); color: var(--phish);"></div>
       </div>
+
+      <!-- MODE B: SMS Link Scanner Panel -->
+      <div id="mode-panel-sms" class="hidden max-w-3xl mx-auto space-y-4 no-print">
+        <form id="sms-form" class="space-y-3">
+          <textarea
+            id="sms-input"
+            class="glass-textarea"
+            data-i18n-placeholder="sms_placeholder"
+            placeholder="Paste any suspicious SMS or WhatsApp message here..."
+            required
+          ></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button type="button" id="sms-sample-btn" class="btn-glass">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+              <span data-i18n="sms_sample_btn">Sample Phishing SMS</span>
+            </button>
+            <button type="submit" id="sms-scan-btn" class="btn-primary">
+              <span id="sms-scan-btn-text" data-i18n="sms_scan_btn">Scan SMS Links</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- SMS Extracted Links Breakdown -->
+        <div id="sms-results-card" class="hidden glass-card p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold" data-i18n="sms_summary_title">SMS Link Inspection Summary</h3>
+              <p id="sms-summary-meta" class="text-xs mt-0.5" style="color: var(--text-secondary);"></p>
+            </div>
+            <span id="sms-overall-pill" class="status-pill status-neutral">—</span>
+          </div>
+
+          <div id="sms-highlighted-preview" class="glass-inset p-4 text-xs leading-relaxed break-words" style="color: var(--text-secondary);"></div>
+
+          <div id="sms-links-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- MODE C: QR Code Scanner Panel (Upload Image + Live Camera via jsQR) -->
+      <div id="mode-panel-qr" class="hidden max-w-3xl mx-auto space-y-4 no-print">
+        <div class="glass-card p-6 space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+            <!-- Upload QR Image -->
+            <div id="qr-dropzone" class="qr-dropzone flex flex-col items-center justify-center gap-2">
+              <input id="qr-file-input" type="file" accept="image/*" class="hidden" />
+              <i data-lucide="image-up" class="w-6 h-6" style="color: var(--text-muted);"></i>
+              <div class="text-sm font-medium" data-i18n="qr_upload_title">Upload QR Code Image</div>
+              <div class="text-xs" style="color: var(--text-muted);" data-i18n="qr_upload_sub">Drop a PNG/JPG QR screenshot or click to browse</div>
+            </div>
+
+            <!-- Live Camera Scanner -->
+            <div class="glass-inset p-5 flex flex-col items-center justify-center text-center gap-3">
+              <i data-lucide="camera" class="w-6 h-6" style="color: var(--text-muted);"></i>
+              <p class="text-xs leading-relaxed" style="color: var(--text-secondary);" data-i18n="qr_camera_hint">
+                Point your camera at a QR code to decode it safely without opening the link.
+              </p>
+              <button type="button" id="qr-camera-btn" class="btn-glass">
+                <i data-lucide="video" class="w-3.5 h-3.5"></i>
+                <span id="qr-camera-btn-text" data-i18n="qr_camera_start">Start Live Camera</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Hidden Camera Stream Container -->
+          <div id="qr-camera-wrap" class="hidden space-y-2 text-center">
+            <div class="qr-video-box">
+              <video id="qr-video" autoplay playsinline muted class="w-full block"></video>
+            </div>
+          </div>
+          <canvas id="qr-canvas" class="hidden"></canvas>
+
+          <!-- Safely Displayed Decoded QR Payload (NEVER auto-opened) -->
+          <div id="qr-decoded-box" class="hidden glass-inset p-4 space-y-1.5">
+            <div class="text-xs font-medium" style="color: var(--text-muted);" data-i18n="qr_payload_label">
+              Decoded QR Payload (Not Opened Automatically)
+            </div>
+            <div id="qr-decoded-text" class="text-xs font-mono-num break-all"></div>
+            <div id="qr-decoded-note" class="hidden text-xs pt-1" style="color: var(--text-secondary);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shared Error Banner -->
+      <div id="scan-error" class="hidden max-w-3xl mx-auto px-4 py-3 rounded-2xl text-sm" style="background-color: var(--phish-bg); border: 1px solid var(--phish-border); color: var(--phish);"></div>
 
       <!-- Calm Empty Glass Stage -->
       <div id="scanner-empty" class="glass-card p-12 text-center space-y-2 max-w-3xl mx-auto">
-        <p class="text-sm font-medium">Ready to inspect a URL</p>
-        <p class="text-xs" style="color: var(--text-muted);">
+        <p class="text-sm font-medium" data-i18n="empty_title">Ready to inspect a link, SMS, or QR code</p>
+        <p class="text-xs" style="color: var(--text-muted);" data-i18n="empty_sub">
           Analyzes 89 lexical, certificate, and structural features across Mendeley Lexical, UCI Hybrid, and PhiUSIIL URL-Only.
         </p>
       </div>
 
-      <!-- Scan Output Stack -->
+      <!-- Scan Output Stack (Layers 2–5) -->
       <div id="scanner-results" class="hidden space-y-6">
 
         <!-- LAYER 2: Primary Verdict Liquid Glass Card -->
@@ -152,7 +261,7 @@
 
             <!-- Minimalist Semicircular Risk Gauge -->
             <div class="md:col-span-4 flex flex-col items-center justify-center">
-              <div class="relative w-48 h-26 flex items-end justify-center">
+              <div class="relative w-48 h-[104px] flex items-end justify-center">
                 <svg viewBox="0 0 180 100" class="w-full h-full overflow-visible">
                   <path
                     d="M 16 90 A 74 74 0 0 1 164 90"
@@ -201,11 +310,11 @@
             <div class="flex items-center gap-2 no-print">
               <button type="button" id="export-json-btn" class="btn-glass">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                <span>Export JSON</span>
+                <span data-i18n="export_json">Export JSON</span>
               </button>
               <button type="button" id="export-pdf-btn" class="btn-glass">
                 <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                <span>Print Report</span>
+                <span data-i18n="print_report">Print Report</span>
               </button>
             </div>
           </div>
@@ -218,8 +327,8 @@
         <div class="glass-card p-7 sm:p-8 space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="space-y-0.5">
-              <h3 class="text-base font-semibold tracking-tight">Explainability Insights</h3>
-              <p class="text-xs" style="color: var(--text-secondary);">
+              <h3 class="text-base font-semibold tracking-tight" data-i18n="shap_title">Explainability Insights</h3>
+              <p class="text-xs" style="color: var(--text-secondary);" data-i18n="shap_sub">
                 Top 6 TreeSHAP drivers showing why this model reached its decision.
               </p>
             </div>
@@ -232,16 +341,15 @@
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <!-- Left (55%): Diverging Bar Chart -->
             <div class="lg:col-span-7 space-y-3">
               <div class="flex items-center justify-between text-xs" style="color: var(--text-muted);">
                 <span class="inline-flex items-center gap-1.5">
                   <span class="w-2 h-2 rounded-full" style="background-color: var(--safe);"></span>
-                  Pulls toward Legitimate
+                  <span data-i18n="shap_pulls_legit">Pulls toward Legitimate</span>
                 </span>
                 <span class="inline-flex items-center gap-1.5">
                   <span class="w-2 h-2 rounded-full" style="background-color: var(--phish);"></span>
-                  Pushes toward Phishing
+                  <span data-i18n="shap_pushes_phish">Pushes toward Phishing</span>
                 </span>
               </div>
               <div class="relative h-[270px] w-full">
@@ -249,9 +357,8 @@
               </div>
             </div>
 
-            <!-- Right (45%): Key Decision Factors -->
             <div class="lg:col-span-5 space-y-3">
-              <h4 class="text-xs font-medium" style="color: var(--text-muted);">Key Decision Factors</h4>
+              <h4 class="text-xs font-medium" style="color: var(--text-muted);" data-i18n="shap_key_factors">Key Decision Factors</h4>
               <ul id="shap-reasons-list" class="space-y-3 list-none p-0 m-0"></ul>
             </div>
           </div>
@@ -266,7 +373,7 @@
             style="color: var(--text-secondary);"
             aria-expanded="false"
           >
-            <span class="text-xs font-medium">Inspect Extracted Features &amp; Raw Telemetry (89 Features)</span>
+            <span class="text-xs font-medium" data-i18n="drawer_toggle">Inspect Extracted Features &amp; Raw Telemetry (89 Features)</span>
             <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" id="drawer-chevron"></i>
           </button>
 
@@ -282,6 +389,7 @@
               <input
                 id="features-search"
                 type="text"
+                data-i18n-placeholder="drawer_filter_ph"
                 placeholder="Filter feature name"
                 class="select-control sm:w-56"
               />
@@ -291,9 +399,9 @@
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Human Label</th>
-                    <th>Model Column</th>
-                    <th class="text-right">Value</th>
+                    <th data-i18n="drawer_col_label">Human Label</th>
+                    <th data-i18n="drawer_col_raw">Model Column</th>
+                    <th class="text-right" data-i18n="drawer_col_val">Value</th>
                   </tr>
                 </thead>
                 <tbody id="features-table-body"></tbody>
@@ -310,21 +418,19 @@
     <!-- =================================================================== -->
     <section id="tab-thesis" class="hidden space-y-6">
       <div class="space-y-1">
-        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Thesis Research &amp; Leakage Audit</h1>
-        <p class="text-sm" style="color: var(--text-secondary);">
+        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight" data-i18n="thesis_title">Thesis Research &amp; Leakage Audit</h1>
+        <p class="text-sm" style="color: var(--text-secondary);" data-i18n="thesis_sub">
           Verified multi-dataset benchmarks across 370,614 unique URLs, PhiUSIIL leakage ablation, and SHAP vs. LIME findings.
         </p>
       </div>
 
-      <!-- 3 Dataset Summary Glass Cards -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="thesis-dataset-cards"></div>
 
-      <!-- Comparative Accuracy + Leakage Audit -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-6 glass-card p-6 sm:p-7 space-y-4">
           <div>
-            <h2 class="text-base font-semibold">Best Model Performance by Dataset</h2>
-            <p class="text-xs mt-0.5" style="color: var(--text-secondary);">Stratified 80:20 holdout accuracy and F1-score.</p>
+            <h2 class="text-base font-semibold" data-i18n="thesis_perf_title">Best Model Performance by Dataset</h2>
+            <p class="text-xs mt-0.5" style="color: var(--text-secondary);" data-i18n="thesis_perf_sub">Stratified 80:20 holdout accuracy and F1-score.</p>
           </div>
           <div class="relative h-[250px]">
             <canvas id="thesis-accuracy-chart"></canvas>
@@ -334,21 +440,20 @@
         <div class="lg:col-span-6 glass-card p-6 sm:p-7 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <h2 class="text-base font-semibold">PhiUSIIL Data Leakage Audit</h2>
-              <p class="text-xs mt-0.5" style="color: var(--text-secondary);">Prevalence of <code class="font-mono-num">URLSimilarityIndex == 100</code> by class.</p>
+              <h2 class="text-base font-semibold" data-i18n="thesis_leak_title">PhiUSIIL Data Leakage Audit</h2>
+              <p class="text-xs mt-0.5" style="color: var(--text-secondary);" data-i18n="thesis_leak_sub">Prevalence of URLSimilarityIndex == 100 by class.</p>
             </div>
-            <span class="status-pill status-phish">Target Leakage</span>
+            <span class="status-pill status-phish" data-i18n="thesis_leak_pill">Target Leakage</span>
           </div>
           <div id="leakage-panel" class="space-y-3"></div>
         </div>
       </div>
 
-      <!-- Ablation Study -->
       <div class="glass-card p-6 sm:p-7 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <h2 class="text-base font-semibold">PhiUSIIL Ablation Study (Scenario A → B → C)</h2>
-            <p class="text-xs mt-0.5" style="color: var(--text-secondary);">Progressive removal of target leakage and crawl-dependent HTML features.</p>
+            <h2 class="text-base font-semibold" data-i18n="thesis_ablation_title">PhiUSIIL Ablation Study (Scenario A → B → C)</h2>
+            <p class="text-xs mt-0.5" style="color: var(--text-secondary);" data-i18n="thesis_ablation_sub">Progressive removal of target leakage and crawl-dependent HTML features.</p>
           </div>
           <span class="text-xs font-mono-num" style="color: var(--text-secondary);">Scenario C 5-Fold CV F1: 99.60 ± 0.03%</span>
         </div>
@@ -361,21 +466,20 @@
         </div>
       </div>
 
-      <!-- Holdout Confusion Matrices -->
       <div class="glass-card p-6 sm:p-7 space-y-4">
         <div>
-          <h2 class="text-base font-semibold">Holdout Confusion Matrices</h2>
-          <p class="text-xs mt-0.5" style="color: var(--text-secondary);">Verified test counts for best-performing estimators (0 = Legitimate, 1 = Phishing).</p>
+          <h2 class="text-base font-semibold" data-i18n="thesis_cm_title">Holdout Confusion Matrices</h2>
+          <p class="text-xs mt-0.5" style="color: var(--text-secondary);" data-i18n="thesis_cm_sub">Verified test counts for best-performing estimators (0 = Legitimate, 1 = Phishing).</p>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="confusion-matrices-grid"></div>
       </div>
 
-      <!-- SHAP vs LIME Key Insight Glass Card -->
       <div class="glass-card p-6 sm:p-7 space-y-4" id="xai-insight-card"></div>
     </section>
 
   </main>
 
+  <script src="/static/i18n.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>
