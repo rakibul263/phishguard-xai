@@ -1,19 +1,17 @@
 """
 FastAPI backend for PhishGuard XAI — Multi-Dataset Explainable Phishing URL Detector.
-Includes URL analysis, SMS/WhatsApp embedded link extraction & analysis,
-batch CSV analysis, thesis metrics, and Chrome/Edge extension CORS support.
+Serves the live URL scanner, Consensus-Aware 3-Model Fusion, TreeSHAP explanations,
+and Project Analysis benchmarks.
 """
 
 from __future__ import annotations
 
 import csv
 import io
-import re
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Dict, List, Literal
-from urllib.parse import urlparse
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,65 +20,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from backend.explainer import PhishGuardEngine
-from backend.feature_extractors import _SHORTENER_PATTERN, normalize_url
-from backend.fusion_engine import RISK_LABELS_BN, classify_risk
+from backend.feature_extractors import normalize_url
 from backend.thesis_data import get_thesis_metrics
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
 
 engine = PhishGuardEngine(project_root=PROJECT_ROOT)
-
-# Robust URL extractor for raw SMS / WhatsApp text (excludes Bengali dari ।, Unicode quotes, brackets)
-_SMS_URL_REGEX = re.compile(
-    r"(?:"
-    r"https?://[^\s<>\"'\)\]\u0964\u0965\u201c\u201d\u2018\u2019»]+"
-    r"|www\.[a-zA-Z0-9\-]+(?:\.[a-zA-Z0-9\-]+)+(?:/[^\s<>\"'\)\]\u0964\u0965\u201c\u201d\u2018\u2019»]*)?"
-    r"|(?:(?<=^)|(?<=[\s(\[{\"':\u201c\u2018]))"
-    r"(?:\d{1,3}(?:\.\d{1,3}){3}|[a-zA-Z0-9](?:[a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9\-]+)*\.[a-zA-Z]{2,12})"
-    r"(?::\d{2,5})?(?:/[^\s<>\"'\)\]\u0964\u0965\u201c\u201d\u2018\u2019»]*)?"
-    r")",
-    re.IGNORECASE,
-)
-
-
-def extract_urls_from_sms(message: str) -> List[Dict[str, Any]]:
-    """Extract, clean, deduplicate, and classify embedded URLs from raw SMS text."""
-    seen: set[str] = set()
-    extracted: List[Dict[str, Any]] = []
-
-    for match in _SMS_URL_REGEX.finditer(message or ""):
-        raw = match.group(0).strip()
-        cleaned = raw.rstrip(".,!?;:'\")]}»।॥“”‘’")
-        if not cleaned or ("@" in cleaned and not cleaned.lower().startswith(("http://", "https://"))):
-            continue
-        try:
-            norm_url, scheme_added = normalize_url(cleaned)
-        except ValueError:
-            continue
-
-        host = (urlparse(norm_url).hostname or "").lower()
-        if not host or "." not in host:
-            continue
-
-        key = norm_url.lower()
-        if key in seen:
-            continue
-        seen.add(key)
-
-        is_shortener = bool(_SHORTENER_PATTERN.search(host))
-        extracted.append(
-            {
-                "raw_token": cleaned,
-                "normalized_url": norm_url,
-                "scheme_auto_added": scheme_added,
-                "is_shortener": is_shortener,
-                "start": match.start(),
-                "end": match.start() + len(cleaned),
-            }
-        )
-
-    return extracted
 
 
 @asynccontextmanager
@@ -91,16 +37,14 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="PhishGuard XAI API",
-    description="Multi-Dataset Explainable Phishing URL Detector with Consensus-Aware Fusion, SMS/QR support, and TreeSHAP.",
-    version="3.0.0",
+    description="Multi-Dataset Explainable Phishing URL Detector with Consensus-Aware Fusion and TreeSHAP.",
+    version="3.1.0",
     lifespan=lifespan,
 )
 
-# Allow browser web app + Chrome/Edge/Firefox extensions seamlessly
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_origin_regex=r"^(chrome-extension|moz-extension|safari-web-extension)://.*$",
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -116,18 +60,6 @@ class AnalyzeRequest(BaseModel):
     live_fetch: bool = Field(
         default=True,
         description="Enable live DNS, TLS, and HTML inspection for UCI Hybrid (3s timeout)",
-    )
-
-
-class AnalyzeSmsRequest(BaseModel):
-    message: str = Field(..., min_length=2, max_length=5000, description="Raw SMS or chat message text")
-    fusion_mode: Literal["consensus", "weighted", "average"] = Field(
-        default="consensus",
-        description="Fusion mode: 'consensus' (default), 'weighted', or 'average'",
-    )
-    live_fetch: bool = Field(
-        default=False,
-        description="Enable live DNS/TLS/HTML fetch for extracted SMS URLs (default false for fast scanning)",
     )
 
 
@@ -167,81 +99,6 @@ def analyze_url(payload: AnalyzeRequest) -> Dict[str, Any]:
     result["input_url"] = payload.url.strip()
     result["scheme_auto_added"] = scheme_added
     return result
-
-
-@app.post("/api/analyze-sms")
-def analyze_sms(payload: AnalyzeSmsRequest) -> Dict[str, Any]:
-    """Extract all URLs from a raw SMS/WhatsApp message and analyze each with 3-model Fusion + SHAP."""
-    if not engine.loaded:
-        engine.load()
-
-    t0 = time.perf_counter()
-    raw_msg = payload.message.strip()
-    found = extract_urls_from_sms(raw_msg)
-
-    if not found:
-        return {
-            "message": raw_msg,
-            "links_found": 0,
-            "shortener_detected": False,
-            "overall_risk_level": "No Links Found",
-            "overall_risk_level_bn": "কোনো লিংক পাওয়া যায়নি",
-            "overall_verdict": "No Links",
-            "max_probability": 0.0,
-            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
-            "links": [],
-        }
-
-    analyzed_links: List[Dict[str, Any]] = []
-    max_prob = 0.0
-    any_shortener = False
-
-    for item in found[:20]:  # cap to 20 unique URLs per SMS
-        analysis = engine.predict_single(
-            url=item["normalized_url"],
-            fusion_mode=payload.fusion_mode,
-            live_fetch=payload.live_fetch,
-            include_shap=True,
-        )
-        analysis["input_url"] = item["raw_token"]
-        analysis["scheme_auto_added"] = item["scheme_auto_added"]
-        prob = float(analysis["fused_probability"])
-        if prob > max_prob:
-            max_prob = prob
-        if item["is_shortener"]:
-            any_shortener = True
-
-        analyzed_links.append(
-            {
-                "raw_token": item["raw_token"],
-                "normalized_url": item["normalized_url"],
-                "scheme_auto_added": item["scheme_auto_added"],
-                "is_shortener": item["is_shortener"],
-                "start": item["start"],
-                "end": item["end"],
-                "risk_level": analysis["risk_level"],
-                "risk_level_bn": analysis["risk_level_bn"],
-                "fused_probability": analysis["fused_probability"],
-                "consensus_label": analysis["consensus_label"],
-                "consensus_label_bn": analysis["consensus_label_bn"],
-                "analysis": analysis,
-            }
-        )
-
-    overall_risk, overall_verdict = classify_risk(max_prob)
-    total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-
-    return {
-        "message": raw_msg,
-        "links_found": len(analyzed_links),
-        "shortener_detected": any_shortener,
-        "overall_risk_level": overall_risk,
-        "overall_risk_level_bn": RISK_LABELS_BN[overall_risk],
-        "overall_verdict": overall_verdict,
-        "max_probability": round(max_prob, 6),
-        "latency_ms": total_ms,
-        "links": analyzed_links,
-    }
 
 
 @app.post("/api/batch-analyze")
